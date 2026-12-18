@@ -38,7 +38,7 @@ node tools/sourcing-plan.mjs draft --workspace .
 ```
 
 - 寻源开始前必须先运行 `sourcing-plan.mjs draft` 出草案并等用户确认；未经确认不得搜索。计划顶层 `platforms` 选择本轮要跑的平台（默认全选），未选平台不调用；计划里只放一套 `filters`（统一应用到所有选中平台，不再按平台另配，也不把平台写进 `filters`）。
-- 岗位档案必须写 `- 工作城市：...`；寻源确认时如果缺城市会报错。日常每轮只调整计划里的 `city` 和 `active`（其他硬门槛默认取岗位档案）。智联平台筛选器按 md/计划硬条件配置学历、经验、年龄、活跃度，并固定带过滤已聊（`--hide-communicated`）；开放区间用 `--exp-custom` / `--age-custom`，不得省略经验/年龄。BOSS 推荐页同样必须按 md/计划传 `--degree/--exp/--age/--active` 并固定 `--hide-viewed-14d`，不得只配「仅未看过」。BOSS 搜索页 CLI 会自动识别计划写法（`3年及以上`、`40岁及以下`、`30天内活跃` 等）并转换，Agent 直接传计划 `filters` 原值；猎聘 CLI 会自动从 AI 搜索页点击「普通搜索」切回 `/search`，切换失败会停止报错。
+- 岗位档案必须写 `- 工作城市：...`；寻源确认时如果缺城市会报错。日常每轮只调整计划里的 `city` 和 `active`（其他硬门槛默认取岗位档案）。各平台搜索 CLI 都接受计划 `filters` 原值并自动归一化为平台参数：智联自动把开放/非预设经验、年龄转 `--exp-custom` / `--age-custom`；BOSS 自动转预设/滑块；猎聘/51job 把固定档位转平台枚举，无法精确表达的经验/年龄区间自动跳过并提示本地硬筛；Agent 不要手工改写成平台近似值。智联搜索固定带过滤已聊（`--hide-communicated`），不得省略经验/年龄。BOSS 推荐页同样必须按 md/计划传 `--degree/--exp/--age/--active` 并固定 `--hide-viewed-14d`，不得只配「仅未看过」。猎聘 CLI 会自动从 AI 搜索页点击「普通搜索」切回 `/search`，切换失败会停止报错。
 - 台账和岗位表不手改，统一走脚本；先 `lookup` 再 `upsert`。
 - 进度与历史不放在 `CONTEXT.md`：每轮结果写到 `runtime/reports/`，寻源流水追加到 `roles/<slug>-sourcing-log.md`。
 - 一次只处理一个岗位；收件和寻源不并行跑。
