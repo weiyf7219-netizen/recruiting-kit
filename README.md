@@ -194,8 +194,9 @@ node tools/sourcing-plan.mjs draft --workspace .
 
 - BOSS：`boss-cli`（寻源合格自动收藏；收件/寻源对外发送需用户确认；蓝领自动约面为默认关闭的可选收件子流程）
 - 猎聘：`liepin-cli`（发送/索要简历等需用户确认）
+- 猎聘搜索固定带 `--hide-viewed --hide-communicated team`；智联搜索固定带 `--hide-communicated`（页面「未聊过」）
 - 前程：官方 `51job-cli` 提供 13 维筛选和登录态（`--city` 是**期望工作地**，支持逗号多城市如 `广州,深圳`；支持 `--active` 活跃度，0.1.2 没有已看/已聊筛选）；`recruiting-cli/job51` 包装 `job51 search ... --page N` 补充分页，并提供人才沟通收件/附件/邀投递。
-- 智联：`recruiting-cli/zhaopin`；`search` + `next` 已写入固定寻源配置，默认活跃度 `近3天`，`--city` 按期望城市做本地筛选；无已看/已聊参数，靠 `seen.csv`。
+- 智联：`recruiting-cli/zhaopin`；`search` + `next` 已写入固定寻源配置，平台筛选器只配置学历、活跃度、过滤已聊（`--hide-communicated` 勾选页面「未聊过」），默认活跃度 `近3天`，`--city` 按期望城市做本地筛选；无已看参数，靠 `seen.csv` 去重。
 - 北森：`recruiting-cli/beisen`（开放平台推送/校验；写操作默认 dry-run，需显式 `--confirm`）
 - 其他平台没有对应 CLI 时跳过并如实说明
 
