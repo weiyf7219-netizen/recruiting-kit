@@ -1,0 +1,13 @@
+{
+  "name": "recruiting-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "轻量半自动招聘工作流：按岗位档案收件与寻源，台账与去重由确定性脚本维护。",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}

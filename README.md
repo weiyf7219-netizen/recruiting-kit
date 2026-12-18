@@ -1,0 +1,200 @@
+# recruiting-kit
+
+一套轻量、半自动的招聘工作流：**5 个 skill + 一组确定性小脚本 + 一个干净的工作区模板**。
+本套工具独立于旧的 Viy `recruiting-copilot` 体系，平台操作通过下面三个独立 CLI 仓库完成。
+
+## 整套工具与 GitHub 仓库
+
+| 组件 | GitHub 仓库 | 作用 |
+|---|---|---|
+| `recruiting-kit` | `https://github.com/weiyf7219-netizen/recruiting-kit` | 本仓库：skills、tools、工作区模板、使用说明 |
+| `boss-cli` | `https://github.com/weiyf7219-netizen/boss-cli` | BOSS 直聘 CLI（fork），寻源/收件/约面等平台动作 |
+| `liepin-cli` | `https://github.com/weiyf7219-netizen/liepin-cli` | 猎聘 CLI（fork），寻源/收件等平台动作 |
+| `recruiting-cli` | `https://github.com/weiyf7219-netizen/recruiting-cli` | 前程（job51）、智联（zhaopin）、北森（beisen）CLI |
+
+> 旧的 `weiyf7219-netizen/recruiting-copilot`（Viy 原体系）仅作为参考保留，不是本套工具的依赖。
+
+推荐的本地目录：
+
+```text
+recruiting-suite/
+├── recruiting-kit/                 # 本仓库
+├── clis/
+│   ├── boss-cli/                   # 独立 git 仓库
+│   ├── liepin-cli/                 # 独立 git 仓库
+│   └── recruiting-cli/             # 独立 git 仓库
+└── workspaces/                     # 真实招聘工作区，本地私有，不进 git
+```
+
+## 设计目标
+
+- **半自动**：读取、初筛、写本地台账自动做；任何对外发送（打招呼、发消息、索要简历、下载简历、推送北森）先给用户看名单和话术，确认后再发。
+- **寻源前先确认任务**：每次寻源先生成草案（岗位 + 每岗提取的 3 个关键词 + 工作城市 + 本次筛选），你在对话里勾选/修改，确认后才开始；每批最多 5 个岗位，每岗 1–3 个词。默认建议按优先级和冷日志日期排序，人工改词只对本次生效。每岗 `workCity` 和本次筛选值从岗位档案硬约束解析，也可在确认计划时临时覆盖 `city / degree / experience / age / salary / active`（日常主要调整城市和活跃度；一套 `filters` 统一应用到所有平台，各平台按自身能力取支持的参数，不做平台级单独配置），只对本次计划生效，不改岗位档案；所有平台搜索强制带 `--city`（51job 不传会搜全国）。平台筛选器固定配置、硬门槛映射和降级规则统一写在 `skills/recruit-sourcing/SKILL.md` 第 3 节，Agent 不临场改配。每轮每岗：BOSS 推荐页一次性滚完推荐列表（CLI 上限 300 人，固定带 `--hide-viewed-14d`）；搜索页每词每平台至少看 5 页（平台无分页参数时按实际读取并在日志写明，51job 当前默认首屏约 30 人），BOSS 搜索带 `--hide-viewed-14d`、猎聘带 `--hide-viewed --hide-communicated team` 过滤已看/已沟通，每岗所有关键词、所有平台合计去重看 30 个新候选人。
+- **BOSS 蓝领自动约面（可选，默认关闭）**：BOSS-only 的收件子流程，需 `CONTEXT.md` 开关 + `roles/boss-invite-policy.yaml` 同时启用且岗位命中白名单；`boss-cli` 已提供 `doctor/status/send`，真机弹窗入口、7 个表单字段、提交后痕迹回读和固定通知发送已接入。
+- **一个岗位一个档案**：`roles/<slug>.md` 是唯一岗位标准；`## 当前搜索词卡片` 是唯一关键词来源，统一规则写在 `skills/recruit-sourcing/SKILL.md`，不做岗位级 YAML。
+- **台账和去重不手改**：`tools/ledger.mjs`、`tools/filter.mjs`、`tools/record.mjs` 负责确定性写入。
+
+## 目录
+
+```text
+recruiting-kit/
+├── skills/
+│   ├── recruit-init/            # 初始化工作区
+│   ├── recruit-grill/           # 梳理岗位需求
+│   ├── recruit-inbox/           # 处理今天的收件
+│   ├── recruit-sourcing/        # 分批主动寻源
+│   └── market-talent-mapping/   # 按目标公司定向挖人（轻量）
+├── tools/
+│   ├── init-workspace.mjs       # 创建工作区（复制模板/skills/tools）
+│   ├── roles.mjs                # 岗位表读取/新增/改状态/校验
+│   ├── role-context.mjs         # 取单个岗位的紧凑上下文
+│   ├── sourcing-plan.mjs        # 寻源前计划草案/确认/保存
+│   ├── sourcing-queue.mjs       # 自动建议队列（供计划草案排序）
+│   ├── ledger.mjs               # 台账标准状态/查重/写入
+│   ├── filter.mjs               # 用 seen 过滤候选人卡片
+│   ├── record.mjs               # 把已评估卡片登记到 seen
+│   └── seen.mjs / role-model.mjs / lib.mjs
+├── templates/workspace/         # 工作区模板
+├── tests/                       # 冒烟与规则测试
+└── package.json
+```
+
+## 第一次使用（从零安装）
+
+### 1. 前置条件
+
+- Node.js **22 或更高版本**（`node -v`）
+- 本机 Chrome / Edge，以及可正常扫码登录的平台账号
+- Git、npm
+
+### 2. 获取四个仓库
+
+把一个工作目录作为整套工具的根目录，例如 `recruiting-suite`：
+
+```bash
+mkdir -p recruiting-suite/clis
+cd recruiting-suite
+git clone https://github.com/weiyf7219-netizen/recruiting-kit.git
+git clone https://github.com/weiyf7219-netizen/boss-cli.git clis/boss-cli
+git clone https://github.com/weiyf7219-netizen/liepin-cli.git clis/liepin-cli
+git clone https://github.com/weiyf7219-netizen/recruiting-cli.git clis/recruiting-cli
+```
+
+### 3. 安装和链接 CLI
+
+BOSS / 猎聘使用本地子目录源码（`dist/` 已在仓库中，构建后通过 `npm link` 提供 `boss` / `liepin` 命令）：
+
+```bash
+cd clis/boss-cli
+npm install
+npm run build
+npm link
+
+cd ../liepin-cli
+npm install
+npm run build
+npm link
+
+cd ../..
+```
+
+前程官方搜索 CLI（独立 npm 包，`job51` 扩展通过它调用前程搜索）：
+
+```bash
+npm install -g 51job-cli@0.1.2
+51job --version
+```
+
+`recruiting-cli` 里的智联、前程扩展、北森不需要额外构建，可直接用 Node 调用：
+
+```bash
+node clis/recruiting-cli/zhaopin/bin/zhaopin.mjs --help
+node clis/recruiting-cli/job51/bin/job51.mjs --help
+node clis/recruiting-cli/beisen/bin/beisen.mjs --help
+```
+
+### 4. 登录平台（只用到的平台执行）
+
+```bash
+boss login
+liepin login
+51job login
+node clis/recruiting-cli/zhaopin/bin/zhaopin.mjs login
+```
+
+北森需要按 `clis/recruiting-cli/beisen/config.example.json` 创建 `~/.beisen-cli/config.json` 并配置开放平台凭据；不用北森可跳过。
+
+登录/扫码都是人工步骤；登录态保存在本机用户目录，不进入任何仓库。
+
+### 5. 初始化真实招聘工作区
+
+在 `recruiting-suite` 根目录执行（路径按自己的实际位置调整）：
+
+```bash
+node recruiting-kit/tools/init-workspace.mjs --workspace "C:/Users/Administrator/Desktop/new/recruiting-suite/workspaces/my-recruiting"
+```
+
+之后打开这个工作区，对 Agent 说：
+
+- 「梳理新岗位」
+- 「处理今天的收件」
+- 「寻源下一批」
+- 「按目标公司盘点 XX 岗」
+
+第一次使用前建议按 `skills/recruit-init/SKILL.md` 检查 CLI、登记岗位、填写岗位档案（必须有 `- 工作城市：...` 和「当前搜索词卡片」），然后运行：
+
+```bash
+node tools/roles.mjs validate --workspace .
+node tools/sourcing-plan.mjs draft --workspace .
+```
+
+### 6. 不要提交到 Git 的内容
+
+- `recruiting-suite/workspaces/` 里的真实工作区（`CONTEXT.md`、岗位档案、台账、简历路径、日志）
+- `data/ledger.csv`、`data/seen.csv` 里的真实候选人数据
+- `.browser-profile/`、各平台登录 profile、cookie、token
+- `.tmp/`、`.test-tmp/`、`node_modules/`
+- 北森 `~/.beisen-cli/config.json` 等凭据
+
+## 日常工作区结构
+
+```text
+<workspace>/
+├── AGENTS.md                         # AI 协作约定与红线
+├── CONTEXT.md                        # 当前规则、六列岗位表、写操作授权
+├── docs/CHANGELOG.md                 # 冷日志
+├── roles/<slug>.md                   # 岗位对内档案 + 搜索词卡
+├── roles/<slug>-sourcing-log.md      # 逐轮寻源冷日志
+├── roles/boss-invite-policy.yaml     # BOSS 蓝领自动约面策略（默认关闭）
+├── data/ledger.csv                   # 候选人台账（9+5 列）
+├── data/seen.csv                     # 已看卡片去重表（90 天窗口）
+├── skills/                           # 从 kit 复制
+├── tools/                            # 从 kit 复制
+├── runtime/reports/                  # 每轮摘要、mapping 报告、backups
+└── runtime/plans/                    # 确认后的寻源计划 JSON
+```
+
+## 平台支持
+
+平台动作通过上面的独立 CLI 完成；本仓库只负责流程、筛选规则、台账和去重：
+
+- BOSS：`boss-cli`（寻源合格自动收藏；收件/寻源对外发送需用户确认；蓝领自动约面为默认关闭的可选收件子流程）
+- 猎聘：`liepin-cli`（发送/索要简历等需用户确认）
+- 前程：官方 `51job-cli`（寻源 `51job search` 的 `--city` 是**期望工作地**，支持逗号多城市如 `广州,深圳`；当前 0.1.2 无已看/已聊/活跃度筛选，搜索无分页参数）；`recruiting-cli/job51` 扩展负责人才沟通收件/附件/邀投递
+- 智联：`recruiting-cli/zhaopin`（搜索默认活跃度 `近3天`，可用 `--active` 切换平台下拉文案；聊天页打开即已读）
+- 北森：`recruiting-cli/beisen`（开放平台推送/校验；写操作默认 dry-run，需显式 `--confirm`）
+- 其他平台没有对应 CLI 时跳过并如实说明
+
+## 测试
+
+```bash
+node --test tests/
+```
+
+测试会在 `recruiting-kit/.test-tmp/` 下创建临时工作区并在结束后清理，不会写系统临时目录。
+
+## 不在本版范围
+
+- 看板 UI、形式化验证、旧 `recruit-daily`、非 BOSS/批量自动约面、自动回复、24×7 无人值守 daemon
+- 北森推送的真实工作流接入（台账保留 `beisen_sync_id` / `beisen_pushed_at` 字段）
+- 前程「我已看/我已聊」搜索筛选参数（官方 CLI 当前没有对应参数）

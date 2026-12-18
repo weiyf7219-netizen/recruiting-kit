@@ -1,0 +1,51 @@
+# CONTEXT.md —— 招聘工作区 · 当前规则与岗位总表
+
+> 这是工作区的「当前规则手册」。每次干活前先看本文件；它是岗位表、初筛硬规则和写操作授权的唯一事实源。
+> 规则变化时直接修改本文件当前内容，历史原因追加到 `docs/CHANGELOG.md`。本文件建议控制在 16 KB 以内。
+
+## 一、公司与业务背景
+
+（待填写：公司做什么、为什么招人。敏感信息只写标注，不展开。）
+
+## 二、初筛硬规则（全岗位通用）
+
+（待梳理：年龄线、学历线、地点/坐班要求、岗位错位怎么处理。每个岗位在 `roles/<slug>.md` 的「硬约束」中用 `- 工作城市：深圳` 明确坐班城市，明确全国不限才写 `不限`。没有依据的年龄、学历、年限不要自行补成硬规则。）
+
+固定纪律：
+
+- **绝不自动在平台上点「不合适」**。不合适只在台账标 `初筛不合适` / `已排除` 并写原因，等用户确认。
+- 拿不准的硬条件不判合格，标 `待确认` 或 `待人工核实`。
+
+## 三、在招岗位与优先级
+
+> 六列表固定结构：`role_id` 只能是大写字母、数字、连字符（如 `ROLE-01`）；`优先级` 只用 `最高`/`急岗`/`常规`/`低`/`停`；`状态` 只用 `在招`/`待梳理`/`暂停`/`已关闭`/`已下架`/`待核`。
+> 修改岗位表统一运行 `node tools/roles.mjs upsert` 或 `set-status`，不手工改表格行。
+
+| role_id | 岗位 | 优先级 | 状态 | 对内档案 | 最近变更 |
+|---|---|---|---|---|---|
+
+## 四、术语表
+
+| 术语 | 含义 |
+|---|---|
+| （待沉淀） | |
+
+## 五、待定决策清单
+
+- （无）
+
+## 六、写操作授权（半自动默认）
+
+> 默认半自动：**读取、筛选、写本地台账可以直接做；任何对外发消息/打招呼/索要简历/下载简历/推送北森，必须先给用户看名单和话术，得到明确确认后才执行。**
+> BOSS 寻源的「收藏」属于本地留档动作，可自动执行；除此之外不要擅自扩大动作范围。
+> **唯一例外：BOSS 蓝领自动约面。** 只有 `write_auth.boss.interview_invite` 与 `roles/boss-invite-policy.yaml` 的 `enabled` 同时为 `true` 且岗位命中白名单时，才按 `skills/recruit-inbox/references/boss-auto-invite.md` 授权自动执行；默认关闭。
+
+```yaml
+write_auth:
+  mode: confirm_before_send
+  auto_actions: [boss.favorite]
+  confirm_actions: [boss.greet, boss.request_resume, liepin.greet, liepin.request_resume, liepin.request_contact, download_resume, beisen_push]
+  forbidden: [platform.reject, offer, auto_retry_unconfirmed]
+  boss:
+    interview_invite: false   # 与 roles/boss-invite-policy.yaml 的 enabled 同时为 true 才生效；无蓝领岗位保持 false
+```
