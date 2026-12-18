@@ -27,6 +27,23 @@ import { analyzeRoleCandidates } from './sourcing-queue.mjs';
 const MAX_ROLES = 5;
 const MAX_KEYWORDS_PER_ROLE = 3;
 const FILTER_KEYS = ['city', 'degree', 'experience', 'age', 'salary', 'active'];
+const DEFAULT_PLATFORMS = ['boss', 'liepin', 'zhaopin', '51job'];
+const PLATFORM_OPTIONS = [
+  { id: 'boss', label: 'BOSS' },
+  { id: 'liepin', label: '猎聘' },
+  { id: 'zhaopin', label: '智联' },
+  { id: '51job', label: '前程' }
+];
+const PLATFORM_ALIASES = new Map([
+  ['boss', 'boss'],
+  ['liepin', 'liepin'],
+  ['猎聘', 'liepin'],
+  ['zhaopin', 'zhaopin'],
+  ['智联', 'zhaopin'],
+  ['51job', '51job'],
+  ['前程', '51job'],
+  ['前程无忧', '51job']
+]);
 const WARNING_LABELS = {
   sourced_today: '今日已寻过',
   low_priority_recent: '低优先级 7 天内已寻过'
@@ -34,6 +51,34 @@ const WARNING_LABELS = {
 
 function warningTexts(warnings) {
   return warnings.map(code => WARNING_LABELS[code] ?? code);
+}
+
+function normalizePlatforms(raw) {
+  if (raw === undefined || raw === null) {
+    return { platforms: [...DEFAULT_PLATFORMS], edited: false };
+  }
+  if (!Array.isArray(raw)) {
+    throw appError('PLAN_INVALID', 'platforms 必须是字符串数组，如 ["boss","zhaopin"]');
+  }
+  if (!raw.length) throw appError('PLAN_INVALID', '至少选择 1 个平台');
+  const selected = new Set();
+  const unknown = [];
+  for (const item of raw) {
+    const key = String(item ?? '').trim().toLowerCase();
+    if (!key) continue;
+    const normalized = PLATFORM_ALIASES.get(key);
+    if (!normalized) {
+      unknown.push(String(item ?? '').trim() || '(空)');
+      continue;
+    }
+    selected.add(normalized);
+  }
+  if (unknown.length) {
+    throw appError('PLAN_INVALID', `platforms 含不支持的平台：${unknown.join('、')}；可选：${DEFAULT_PLATFORMS.join('、')}`);
+  }
+  if (!selected.size) throw appError('PLAN_INVALID', '至少选择 1 个平台');
+  const platforms = DEFAULT_PLATFORMS.filter(id => selected.has(id));
+  return { platforms, edited: JSON.stringify(platforms) !== JSON.stringify(DEFAULT_PLATFORMS) };
 }
 
 export async function getPlanDraft(workspace, { date } = {}) {
@@ -65,12 +110,14 @@ export async function getPlanDraft(workspace, { date } = {}) {
     ok: true,
     mode: 'draft',
     date: today,
+    platforms: [...DEFAULT_PLATFORMS],
+    platformOptions: PLATFORM_OPTIONS.map(option => ({ ...option })),
     rules: { maxRoles: MAX_ROLES, maxKeywordsPerRole: MAX_KEYWORDS_PER_ROLE },
     suggestedCount,
     suggestedRoleIds: roles.filter(role => role.suggested).map(role => role.roleId),
     roles,
     unavailable: skipped.filter(item => item.reason !== 'not_active'),
-    note: '这是寻源计划草案。必须在对话中交给用户确认/修改；用户确认后把最终 roles 通过 stdin JSON 传给 sourcing-plan.mjs confirm。用户取消则不执行 confirm、不搜索、不写日志。'
+    note: '这是寻源计划草案。必须在对话中交给用户确认/修改本轮 platforms 和 roles；用户确认后把最终 platforms 和 roles 通过 stdin JSON 传给 sourcing-plan.mjs confirm。用户取消则不执行 confirm、不搜索、不写日志。'
   };
 }
 
@@ -128,12 +175,13 @@ function normalizeFilters(raw, defaults) {
   return { filters, edited: JSON.stringify(filters) !== JSON.stringify(base) };
 }
 
-export async function confirmPlan(workspace, { date, roles } = {}) {
+export async function confirmPlan(workspace, { date, roles, platforms } = {}) {
   const root = await resolveWorkspace(workspace);
   const today = date ?? formatLocalDate();
   if (!isValidDateString(today)) throw appError('ARGS_INVALID', '--date 必须是 YYYY-MM-DD');
   if (!Array.isArray(roles) || roles.length === 0) throw appError('PLAN_INVALID', '至少选择 1 个要寻源的岗位');
   if (roles.length > MAX_ROLES) throw appError('PLAN_INVALID', `每批最多选择 ${MAX_ROLES} 个岗位，当前有 ${roles.length} 个`);
+  const platformSelection = normalizePlatforms(platforms);
 
   const index = await readRoleIndex(root);
   const confirmedRoles = [];
@@ -196,6 +244,8 @@ export async function confirmPlan(workspace, { date, roles } = {}) {
     createdAt,
     date: today,
     rules: { maxRoles: MAX_ROLES, maxKeywordsPerRole: MAX_KEYWORDS_PER_ROLE },
+    platforms: platformSelection.platforms,
+    platformCount: platformSelection.platforms.length,
     roleCount: confirmedRoles.length,
     roles: confirmedRoles
   };
@@ -211,10 +261,13 @@ export async function confirmPlan(workspace, { date, roles } = {}) {
     planPath,
     date: today,
     rules: plan.rules,
+    platforms: platformSelection.platforms,
+    platformsEdited: platformSelection.edited,
+    platformCount: platformSelection.platforms.length,
     roleCount: confirmedRoles.length,
     roles: confirmedRoles,
     warnings,
-    note: '计划已保存。请严格按 roles 顺序、roles[].keywords 和 roles[].filters 执行（一套 filters 应用到所有平台，各平台只取自身支持的字段，见 SKILL 第 3 节）；不要再用 roundKeywords 或自动队列改岗位/改词/改筛选；完成后写台账、seen、冷日志和摘要。'
+    note: '计划已保存。请严格按 platforms 中的平台及固定顺序（BOSS→猎聘→智联→51job）执行，严格按 roles 顺序、roles[].keywords 和 roles[].filters 执行（一套 filters 应用到所有选中平台，各平台只取自身支持的字段，见 SKILL 第 3 节）；未选中的平台不调用；不要再用 roundKeywords 或自动队列改岗位/改词/改筛选；完成后写台账、seen、冷日志和摘要。'
   };
 }
 
@@ -228,12 +281,12 @@ async function planCLI(argv) {
   if (!flags.workspace) throw appError('ARGS_INVALID', '必须指定 --workspace');
   if (command === 'draft') return getPlanDraft(flags.workspace, { date: flags.date });
   const text = await readStdin();
-  if (!text.trim()) throw appError('INPUT_INVALID', 'confirm 需要通过 stdin 提供 JSON：{ "roles": [{ "roleId": "...", "keywords": ["..."] }] }');
+  if (!text.trim()) throw appError('INPUT_INVALID', 'confirm 需要通过 stdin 提供 JSON：{ "platforms": ["boss","zhaopin"], "roles": [{ "roleId": "...", "keywords": ["..."] }] }');
   const payload = parsePlanPayload(text);
-  return confirmPlan(flags.workspace, { date: flags.date ?? payload.date, roles: payload.roles });
+  return confirmPlan(flags.workspace, { date: flags.date ?? payload.date, roles: payload.roles, platforms: payload.platforms });
 }
 
-export { MAX_ROLES, MAX_KEYWORDS_PER_ROLE };
+export { MAX_ROLES, MAX_KEYWORDS_PER_ROLE, DEFAULT_PLATFORMS, PLATFORM_OPTIONS };
 
 if (isMain(import.meta.url)) {
   const argv = process.argv.slice(2);

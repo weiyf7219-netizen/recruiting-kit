@@ -20,7 +20,7 @@
 | 第一次搭工作区 / 添加岗位 | `skills/recruit-init/SKILL.md` |
 | 新岗位梳理要求、目标公司、搜索词卡 | `skills/recruit-grill/SKILL.md` |
 | 处理今天的未读/收件 | `skills/recruit-inbox/SKILL.md` |
-| 按岗位寻源（先确认岗位、关键词、城市/活跃度，再分批，最多 5 个岗位） | `skills/recruit-sourcing/SKILL.md` |
+| 按岗位寻源（先确认岗位、关键词、城市/活跃度、本轮平台，再分批，最多 5 个岗位） | `skills/recruit-sourcing/SKILL.md` |
 | 按目标公司定向挖人 / 市场盘点 | `skills/market-talent-mapping/SKILL.md` |
 
 ## 常用脚本（在招聘工作区内执行）
@@ -33,11 +33,11 @@ node tools/ledger.mjs lookup --workspace . --name "张三" --role ROLE-01
 node tools/ledger.mjs upsert --workspace . --role ROLE-01 --name "张三" --status "待初筛" --bg "现职/背景" --note "来源说明"
 node tools/role-context.mjs --workspace . --role ROLE-01
 node tools/sourcing-plan.mjs draft --workspace .
-# 用户确认后，将 { roles: [{ roleId, keywords }] } 通过 stdin 传给：
+# 用户确认后，将 { platforms: ["boss", "zhaopin"], roles: [{ roleId, keywords }] } 通过 stdin 传给：
 # node tools/sourcing-plan.mjs confirm --workspace .
 ```
 
-- 寻源开始前必须先运行 `sourcing-plan.mjs draft` 出草案并等用户确认；未经确认不得搜索。计划里只放一套 `filters`（统一应用到所有平台，不再按平台另配）。
+- 寻源开始前必须先运行 `sourcing-plan.mjs draft` 出草案并等用户确认；未经确认不得搜索。计划顶层 `platforms` 选择本轮要跑的平台（默认全选），未选平台不调用；计划里只放一套 `filters`（统一应用到所有选中平台，不再按平台另配，也不把平台写进 `filters`）。
 - 岗位档案必须写 `- 工作城市：...`；寻源确认时如果缺城市会报错。日常每轮只调整计划里的 `city` 和 `active`（其他硬门槛默认取岗位档案）。
 - 台账和岗位表不手改，统一走脚本；先 `lookup` 再 `upsert`。
 - 进度与历史不放在 `CONTEXT.md`：每轮结果写到 `runtime/reports/`，寻源流水追加到 `roles/<slug>-sourcing-log.md`。

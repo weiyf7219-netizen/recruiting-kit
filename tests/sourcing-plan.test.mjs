@@ -19,6 +19,13 @@ test('sourcing-plan draft: lists selectable roles, suggested roles, default keyw
   assert.equal(draft.ok, true);
   assert.equal(draft.mode, 'draft');
   assert.equal(draft.date, '2026-12-17');
+  assert.deepEqual(draft.platforms, ['boss', 'liepin', 'zhaopin', '51job']);
+  assert.deepEqual(draft.platformOptions, [
+    { id: 'boss', label: 'BOSS' },
+    { id: 'liepin', label: '猎聘' },
+    { id: 'zhaopin', label: '智联' },
+    { id: '51job', label: '前程' }
+  ]);
   assert.deepEqual(draft.rules, { maxRoles: 5, maxKeywordsPerRole: 3 });
   assert.deepEqual(draft.suggestedRoleIds, ['ROLE-A', 'ROLE-B']);
   assert.equal(draft.suggestedCount, 2);
@@ -142,6 +149,58 @@ test('sourcing-plan confirm: uses one shared filters config and rejects per-plat
   }));
   assert.notEqual(badPlatform.status, 0);
   assert.match(badPlatform.stderr, /filters 含不支持的键：platforms/);
+});
+
+test('sourcing-plan confirm: selects platforms and normalizes order and aliases', async t => {
+  const ws = await makeWorkspace(t, 'plan-platforms');
+  await addRole(ws, { id: 'ROLE-A', name: 'A岗', priority: '最高', slug: 'a', keywords: ['Java后端'], logDates: [] });
+
+  const result = runTool(ws, 'sourcing-plan.mjs', ['confirm', '--workspace', ws], JSON.stringify({
+    date: '2026-12-18',
+    platforms: ['智联', 'BOSS', 'boss', '前程无忧'],
+    roles: [{ roleId: 'ROLE-A' }]
+  }));
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.json.platforms, ['boss', 'zhaopin', '51job']);
+  assert.equal(result.json.platformsEdited, true);
+  assert.equal(result.json.platformCount, 3);
+
+  const saved = JSON.parse(await readFile(path.join(ws, result.json.planPath), 'utf8'));
+  assert.deepEqual(saved.platforms, ['boss', 'zhaopin', '51job']);
+  assert.equal(saved.platformCount, 3);
+});
+
+test('sourcing-plan confirm: defaults to all platforms and rejects invalid platform selections', async t => {
+  const ws = await makeWorkspace(t, 'plan-platforms-invalid');
+  await addRole(ws, { id: 'ROLE-A', name: 'A岗', priority: '最高', slug: 'a', keywords: ['Java后端'], logDates: [] });
+
+  const defaultResult = runTool(ws, 'sourcing-plan.mjs', ['confirm', '--workspace', ws], JSON.stringify({
+    date: '2026-12-18',
+    roles: ['ROLE-A']
+  }));
+  assert.equal(defaultResult.status, 0, defaultResult.stderr);
+  assert.deepEqual(defaultResult.json.platforms, ['boss', 'liepin', 'zhaopin', '51job']);
+  assert.equal(defaultResult.json.platformsEdited, false);
+
+  const arrayPayload = runTool(ws, 'sourcing-plan.mjs', ['confirm', '--workspace', ws], JSON.stringify([{ roleId: 'ROLE-A' }]));
+  assert.equal(arrayPayload.status, 0, arrayPayload.stderr);
+  assert.deepEqual(arrayPayload.json.platforms, ['boss', 'liepin', 'zhaopin', '51job']);
+
+  const cases = [
+    { platforms: [], pattern: /至少选择 1 个平台/ },
+    { platforms: 'boss', pattern: /platforms 必须是字符串数组/ },
+    { platforms: ['boss', 'unknown'], pattern: /platforms 含不支持的平台：unknown/ },
+    { platforms: ['', '  '], pattern: /至少选择 1 个平台/ }
+  ];
+  for (const { platforms, pattern } of cases) {
+    const result = runTool(ws, 'sourcing-plan.mjs', ['confirm', '--workspace', ws], JSON.stringify({
+      date: '2026-12-18',
+      platforms,
+      roles: ['ROLE-A']
+    }));
+    assert.notEqual(result.status, 0, JSON.stringify(platforms));
+    assert.match(result.stderr, pattern, JSON.stringify(platforms));
+  }
 });
 
 test('sourcing-plan confirm: rejects missing workCity and parses natural 坐班城市 wording', async t => {
