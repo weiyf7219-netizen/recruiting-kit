@@ -2,7 +2,7 @@
 name: market-talent-mapping
 description: >
   按目标公司定向挖人或做轻量市场盘点：从岗位对内档案的「目标公司」字段取名单，
-  用 BOSS / 猎聘搜索目标公司在职人才，深挖代表候选人，输出一份可执行的名单报告。
+  用 BOSS / 猎聘 / 智联 / 前程搜索目标公司在职人才，深挖代表候选人，输出一份可执行的名单报告。
   当用户说"按目标公司挖人"、"看看 XX 公司有哪些人"、"盘点一下这个岗位的市场"时使用。
 ---
 
@@ -23,7 +23,19 @@ node tools/role-context.mjs --workspace "<workspace>" --role "<role_id或岗位�
 ## 2. 搜索（用现有平台 CLI）
 
 - BOSS：按 `boss help` 用人才库搜索；先确认搜索范围合适（全国/不限职位或按目标岗位），把岗位关键词与目标公司名/别名组合搜索。
-- 猎聘：`liepin search "<关键词>" --city "<城市>" --limit <数量> --json`（参数以 `liepin help` 为准）。
+- 猎聘：`liepin search "<关键词>" --city "<城市>" --limit <数量> --json`（参数以 `liepin help` 为准）；把公司名/别名和岗位关键词组合搜，卡片里核对公司。
+- 智联：
+  ```bash
+  zhaopin search "<公司名或岗位关键词>" --job "<智联岗位名>" --city "<工作城市>" --active "近3天" --json
+  # 需要下一页时：zhaopin next --city "<工作城市>" --json
+  ```
+  `--job` 必带（智联不允许不限职位），用岗位档案 `- 智联岗位名` 或 CONTEXT 岗位名；智联没有公司筛选，必须把目标公司名/别名和岗位关键词组合搜，再在卡片里核对公司；`--city` 按期望城市本地筛选，必须写具体城市；`--active` 用平台下拉完整文案（默认 `近3天`）。
+- 前程：
+  ```bash
+  job51 search "<公司名或岗位关键词>" --city "<工作城市>" --page 1 --json
+  # 需要下一页时：--page 2
+  ```
+  `--city` 是期望工作地，必带（仅明确全国不限时省略）；公司不是筛选条件，搜完在卡片/详情核对在职公司；默认用 `--page 1`，翻页 1–2 页即可；`--position` 会锁定已发布职位并注入其城市/学历，mapping 默认不用。
 - 每次调用间隔 3–4 秒；翻页 1–2 页即可，记录总数与限制。
 - 每个目标公司至少拿到一批候选人卡片（平台、姓名、公司、职位、城市、年限、薪资、院校、平台ID/resume_id 等），原始结果可暂存 `runtime/reports/` 同目录的临时文件或直接整理。
 
@@ -33,6 +45,8 @@ node tools/role-context.mjs --workspace "<workspace>" --role "<role_id或岗位�
 2. 对目标公司命中且初步符合的人，读详情/简历深挖 **5–8 人**（不够就按实际数量）：
    - 猎聘：`liepin resume "<resume_id>" --json`
    - BOSS：按 `boss help` 打开在线简历/preview；注意每日查看次数有限。
+   - 智联：`zhaopin click --index <序号> --confirm --json`（序号来自同一次 `search/next` 的 `#` 列；不带 `--confirm` 只定位不点；可能消耗查看额度，不重复点同一人）。
+   - 前程：`51job inspect --index <序号> --json`（搜索池专用，只读不耗点数；也可 `51job inspect --name "<姓名>" --job "<关键词>" --json`；不要用 `talent-detail` 查搜索池，**绝不传 `--hi`**，`--hi` 是打招呼并消耗点数）。
 3. 重点核对：真实在职公司、最近两段经历时长、方向是否对口、命脉技能证据、排除信号。公司名气只作线索，履历正文才是依据。
 4. 查重：用 `node tools/ledger.mjs lookup --workspace "<workspace>" --name "<姓名>" --role "<role_id>"` 看是否已在台账，标注「已存在/新候选」。
 

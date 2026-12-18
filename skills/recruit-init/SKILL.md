@@ -41,11 +41,12 @@ node --version
 boss help
 liepin --version
 51job --version
+job51 --help
 zhaopin --help
 ```
 
 - 需要 Node.js 22 或更高版本。
-- 没有 `boss` / `liepin` / `51job` / `zhaopin` 命令、没有登录，或者本机没有 Chrome/Edge：记下来告诉用户，继续建工作区；不要把建工作区卡在这里。
+- 没有 `boss` / `liepin` / `51job` / `job51` / `zhaopin` 命令、没有登录，或者本机没有 Chrome/Edge：记下来告诉用户，继续建工作区；不要把建工作区卡在这里。
 - 提醒用户各跑一次 `boss login`、`liepin login`、`51job login`、`zhaopin login` 扫码登录（这是人工步骤；只用到的平台才需要）。
 - 智联、前程如果本机没有对应 CLI：照实说明本轮只能先支持已安装的平台，不伪造。
 
