@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { appError, assertKnownFlags, failJson, isMain, outputJson, parseArgs, resolveWorkspace } from './lib.mjs';
 
 const KIT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const REQUIRED_DIRS = ['docs', 'roles', 'data', 'runtime/reports', 'skills', 'tools'];
+const REQUIRED_DIRS = ['docs', 'roles', 'data', 'runtime/reports', 'runtime/plans', 'skills', 'tools'];
 
 async function exists(fullPath) {
   try {

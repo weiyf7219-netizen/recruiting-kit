@@ -1,7 +1,7 @@
 # AGENTS.md —— 招聘工作区 · AI 协作约定
 
 > 进入本工作区先读 [`CONTEXT.md`](CONTEXT.md)。本文件只说明分工、路由和红线。
-> 工作区里的 `skills/` 是流程说明，`tools/` 是确定性脚本；平台操作继续调用本机已有的 `boss`、`liepin` 等 CLI。
+> 工作区里的 `skills/` 是流程说明，`tools/` 是确定性脚本；平台操作继续调用本机已有的 `boss`、`liepin`、`51job` / `job51`、`zhaopin` 等 CLI。
 
 ## 红线
 
@@ -10,7 +10,8 @@
 - **绝不自动在平台点「不合适」**；只在台账标记并写原因，等用户确认。
 - 平台未确认成功、报错、超时、遇到验证码/风控：不重试、不记成功，在台账备注写 `待人工核实：YYYY-MM-DD|动作|原因`。
 - 所有对外平台操作只通过对应 CLI，不用浏览器插件替代；CLI 不可用就停下并报告。
-- 智联、前程如果本机没有对应 CLI，本轮跳过并说明，不伪造结果。
+- 智联、前程等平台如果本机没有对应 CLI，本轮跳过并说明，不伪造结果。
+- 工作区里的真实数据（`CONTEXT.md`、岗位档案、台账、简历路径、日志）不要提交到 Git。
 
 ## 流程路由
 
@@ -19,7 +20,7 @@
 | 第一次搭工作区 / 添加岗位 | `skills/recruit-init/SKILL.md` |
 | 新岗位梳理要求、目标公司、搜索词卡 | `skills/recruit-grill/SKILL.md` |
 | 处理今天的未读/收件 | `skills/recruit-inbox/SKILL.md` |
-| 按岗位寻源（先确认岗位和关键词，再分批，最多 5 个岗位） | `skills/recruit-sourcing/SKILL.md` |
+| 按岗位寻源（先确认岗位、关键词、城市/活跃度，再分批，最多 5 个岗位） | `skills/recruit-sourcing/SKILL.md` |
 | 按目标公司定向挖人 / 市场盘点 | `skills/market-talent-mapping/SKILL.md` |
 
 ## 常用脚本（在招聘工作区内执行）
@@ -36,7 +37,8 @@ node tools/sourcing-plan.mjs draft --workspace .
 # node tools/sourcing-plan.mjs confirm --workspace .
 ```
 
-- 寻源开始前必须先运行 `sourcing-plan.mjs draft` 出草案并等用户确认；未经确认不得搜索。
+- 寻源开始前必须先运行 `sourcing-plan.mjs draft` 出草案并等用户确认；未经确认不得搜索。计划里只放一套 `filters`（统一应用到所有平台，不再按平台另配）。
+- 岗位档案必须写 `- 工作城市：...`；寻源确认时如果缺城市会报错。日常每轮只调整计划里的 `city` 和 `active`（其他硬门槛默认取岗位档案）。
 - 台账和岗位表不手改，统一走脚本；先 `lookup` 再 `upsert`。
 - 进度与历史不放在 `CONTEXT.md`：每轮结果写到 `runtime/reports/`，寻源流水追加到 `roles/<slug>-sourcing-log.md`。
 - 一次只处理一个岗位；收件和寻源不并行跑。
@@ -50,5 +52,6 @@ node tools/sourcing-plan.mjs draft --workspace .
 - `roles/boss-invite-policy.yaml`：BOSS 蓝领自动约面策略（默认关闭；仅白名单岗位）
 - `data/ledger.csv`：候选人台账（唯一候选人事实源）
 - `data/seen.csv`：已看过的候选人卡片去重表（脚本读写）
-- `runtime/reports/`：每轮摘要、mapping 报告
+- `runtime/reports/`：每轮摘要、mapping 报告、backups
+- `runtime/plans/`：确认后的寻源计划 JSON（只存本轮实际岗位/关键词/筛选）
 - `docs/CHANGELOG.md`：规则和岗位状态变更的冷日志

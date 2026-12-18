@@ -15,6 +15,8 @@
 
 - **绝不自动在平台上点「不合适」**。不合适只在台账标 `初筛不合适` / `已排除` 并写原因，等用户确认。
 - 拿不准的硬条件不判合格，标 `待确认` 或 `待人工核实`。
+- 寻源前必须先跑寻源计划草案并等用户确认；本轮岗位、关键词、城市、活跃度以确认后的计划为准。岗位档案必须写 `- 工作城市：深圳/不限`；缺工作城市不能确认寻源计划。
+- 计划里只有一套 `filters`，所有平台共用；各平台只取自己支持的字段，不按平台另配。每轮日常主要调整 `city` 和 `active`，其他学历/经验/年龄/薪资默认来自岗位档案。
 
 ## 三、在招岗位与优先级
 
@@ -44,7 +46,7 @@
 write_auth:
   mode: confirm_before_send
   auto_actions: [boss.favorite]
-  confirm_actions: [boss.greet, boss.request_resume, liepin.greet, liepin.request_resume, liepin.request_contact, download_resume, beisen_push]
+  confirm_actions: [boss.greet, boss.request_resume, liepin.greet, liepin.request_resume, liepin.request_contact, zhaopin.greet, zhaopin.request_resume, job51.greet, job51.invite, download_resume, beisen_push]
   forbidden: [platform.reject, offer, auto_retry_unconfirmed]
   boss:
     interview_invite: false   # 与 roles/boss-invite-policy.yaml 的 enabled 同时为 true 才生效；无蓝领岗位保持 false

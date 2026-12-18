@@ -31,7 +31,7 @@ node tools/init-workspace.mjs --workspace "<workspace>"
 ├── data/ledger.csv、data/seen.csv
 ├── skills/（5 个 skill）
 ├── tools/（确定性脚本）
-└── runtime/reports/
+└── runtime/reports/ + runtime/plans/
 ```
 
 ## 2. 检查平台工具（失败不阻塞建工作区）
@@ -40,11 +40,13 @@ node tools/init-workspace.mjs --workspace "<workspace>"
 node --version
 boss help
 liepin --version
+51job --version
+zhaopin --help
 ```
 
 - 需要 Node.js 22 或更高版本。
-- 没有 `boss` / `liepin` 命令、没有登录，或者本机没有 Chrome/Edge：记下来告诉用户，继续建工作区；不要把建工作区卡在这里。
-- 提醒用户各跑一次 `boss login`、`liepin login` 扫码登录（这是人工步骤）。
+- 没有 `boss` / `liepin` / `51job` / `zhaopin` 命令、没有登录，或者本机没有 Chrome/Edge：记下来告诉用户，继续建工作区；不要把建工作区卡在这里。
+- 提醒用户各跑一次 `boss login`、`liepin login`、`51job login`、`zhaopin login` 扫码登录（这是人工步骤；只用到的平台才需要）。
 - 智联、前程如果本机没有对应 CLI：照实说明本轮只能先支持已安装的平台，不伪造。
 
 ## 3. 登记岗位
