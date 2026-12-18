@@ -29,7 +29,7 @@ recruiting-suite/
 ## 设计目标
 
 - **半自动**：读取、初筛、写本地台账自动做；任何对外发送（打招呼、发消息、索要简历、下载简历、推送北森）先给用户看名单和话术，确认后再发。
-- **寻源前先确认任务**：每次寻源先生成草案（岗位 + 每岗提取的 3 个关键词 + 本轮平台选择 + 工作城市 + 本次筛选），你在对话里勾选/修改，确认后才开始；每批最多 5 个岗位，每岗 1–3 个词，平台默认全选（BOSS/猎聘/智联/前程）也可只选部分；未选平台不调用。默认建议按优先级和冷日志日期排序，人工改词只对本次生效。每岗 `workCity` 和本次筛选值从岗位档案硬约束解析，也可在确认计划时临时覆盖 `city / degree / experience / age / salary / active`（日常主要调整城市和活跃度；一套 `filters` 统一应用到所有平台，各平台按自身能力取支持的参数，不做平台级单独配置），只对本次计划生效，不改岗位档案；所有平台搜索强制带 `--city`（51job 不传会搜全国）。平台筛选器固定配置、硬门槛映射和降级规则统一写在 `skills/recruit-sourcing/SKILL.md` 第 3 节，Agent 不临场改配。每轮每岗：BOSS 推荐页一次性滚完推荐列表（CLI 上限 300 人，固定带 `--hide-viewed-14d`）；搜索页每词每平台至少看 5 页（平台无分页参数时按实际读取并在日志写明），BOSS 搜索带 `--hide-viewed-14d`、猎聘带 `--hide-viewed --hide-communicated team` 过滤已看/已沟通，智联带 `--hide-communicated`（页面「未聊过」）过滤已聊，每岗所有关键词、所有平台合计去重看 30 个新候选人。
+- **寻源前先确认任务**：每次寻源先生成草案（岗位 + 每岗提取的 3 个关键词 + 本轮平台选择 + 工作城市 + 本次筛选），你在对话里勾选/修改，确认后才开始；每批最多 5 个岗位，每岗 1–3 个词，平台默认全选（BOSS/猎聘/智联/前程）也可只选部分；未选平台不调用。默认建议按优先级和冷日志日期排序，人工改词只对本次生效。每岗 `workCity` 和本次筛选值从岗位档案硬约束解析，也可在确认计划时临时覆盖 `city / degree / experience / age / salary / active`（日常主要调整城市和活跃度；一套 `filters` 统一应用到所有平台，各平台按自身能力取支持的参数，不做平台级单独配置），只对本次计划生效，不改岗位档案；所有平台搜索强制带 `--city`（51job 不传会搜全国）。平台筛选器固定配置、硬门槛映射和降级规则统一写在 `skills/recruit-sourcing/SKILL.md` 第 3 节，Agent 不临场改配。每轮每岗：BOSS 推荐页一次性滚完推荐列表（CLI 上限 300 人，固定带 `--hide-viewed-14d`，并按计划传 `--degree` / `--exp` / `--age` / `--active` 配置平台筛选器）；搜索页每词每平台至少看 5 页（平台无分页参数时按实际读取并在日志写明），BOSS 搜索带 `--hide-viewed-14d`、猎聘带 `--hide-viewed --hide-communicated team` 过滤已看/已沟通，智联带 `--hide-communicated`（页面「未聊过」）过滤已聊，每岗所有关键词、所有平台合计去重看 30 个新候选人。
 - **BOSS 蓝领自动约面（可选，默认关闭）**：BOSS-only 的收件子流程，需 `CONTEXT.md` 开关 + `roles/boss-invite-policy.yaml` 同时启用且岗位命中白名单；`boss-cli` 已提供 `doctor/status/send`，真机弹窗入口、7 个表单字段、提交后痕迹回读和固定通知发送已接入。
 - **一个岗位一个档案**：`roles/<slug>.md` 是唯一岗位标准；`## 当前搜索词卡片` 是唯一关键词来源，统一规则写在 `skills/recruit-sourcing/SKILL.md`，不做岗位级 YAML。
 - **台账和去重不手改**：`tools/ledger.mjs`、`tools/filter.mjs`、`tools/record.mjs` 负责确定性写入。
@@ -192,7 +192,7 @@ node tools/sourcing-plan.mjs draft --workspace .
 
 平台动作通过上面的独立 CLI 完成；本仓库只负责流程、筛选规则、台账和去重：
 
-- BOSS：`boss-cli`（寻源合格自动收藏；收件/寻源对外发送需用户确认；蓝领自动约面为默认关闭的可选收件子流程）
+- BOSS：`boss-cli`（寻源合格自动收藏；收件/寻源对外发送需用户确认；蓝领自动约面为默认关闭的可选收件子流程；`recommend` 已支持配置推荐页平台筛选器）
 - 猎聘：`liepin-cli`（发送/索要简历等需用户确认；搜索固定带 `--hide-viewed --hide-communicated team`）
 - 前程：官方 `51job-cli` 提供 13 维筛选和登录态（`--city` 是**期望工作地**，支持逗号多城市如 `广州,深圳`；支持 `--active` 活跃度，0.1.2 没有已看/已聊筛选）；`recruiting-cli/job51` 包装 `job51 search ... --page N` 补充分页，并提供人才沟通收件/附件/邀投递。
 - 智联：`recruiting-cli/zhaopin`；`search` + `next` 已写入固定寻源配置，平台筛选器按计划硬条件配置学历、经验（`--exp` / `--exp-custom`）、年龄（`--age` / `--age-custom`）、活跃度，并固定带 `--hide-communicated`（勾选页面「未聊过」）过滤已聊；开放区间用 `--exp-custom "3-不限"`、`--age-custom "不限,40"` 等；默认活跃度 `近3天`，`--city` 按期望城市做本地筛选；无已看参数，靠 `seen.csv` 去重。
