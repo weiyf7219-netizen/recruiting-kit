@@ -75,10 +75,12 @@ recruiting-kit/
 mkdir -p recruiting-suite/clis
 cd recruiting-suite
 git clone https://github.com/weiyf7219-netizen/recruiting-kit.git
-git clone https://github.com/weiyf7219-netizen/boss-cli.git clis/boss-cli
-git clone https://github.com/weiyf7219-netizen/liepin-cli.git clis/liepin-cli
+git clone -b dev https://github.com/weiyf7219-netizen/boss-cli.git clis/boss-cli
+git clone -b dev https://github.com/weiyf7219-netizen/liepin-cli.git clis/liepin-cli
 git clone https://github.com/weiyf7219-netizen/recruiting-cli.git clis/recruiting-cli
 ```
+
+> `boss-cli` 和 `liepin-cli` 的新功能在 `dev` 分支，必须显式加 `-b dev`；直接 clone 默认分支会拿到不含这些新功能的旧 `main`。
 
 ### 3. 安装和链接 CLI
 
