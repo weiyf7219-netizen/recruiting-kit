@@ -77,4 +77,4 @@ node tools/role-context.mjs --workspace "<workspace>" --role "<role_id或岗位�
 ## 5. 收尾
 
 - 摘要里告诉用户：看了几个目标公司、搜了多少人、深挖几份、可推进几人、报告路径。
-- 盘点阶段绝不联系候选人；如果用户要把名单转入正式寻源，再按 `recruit-sourcing` 的确认规则处理；如要登记进台账，需用户确认后按 `ledger.mjs upsert` 写入（状态从 `未初筛`/`待初筛` 开始）。
+- 盘点阶段绝不联系候选人；如果用户要把名单转入正式寻源，再按 `recruit-sourcing` 的计划确认流程处理（合格后的自动动作以 `CONTEXT.md` 第六节为准）；如要登记进台账，需用户确认后按 `ledger.mjs upsert` 写入（状态从 `未初筛`/`待初筛` 开始）。

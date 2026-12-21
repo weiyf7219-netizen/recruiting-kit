@@ -5,8 +5,8 @@
 
 ## 红线
 
-- **半自动**：读取、筛选、写本地台账可以直接做；**任何对外发送动作（打招呼、发消息、索要简历、下载简历、推送北森）必须先给用户看「谁 + 岗位 + 话术/动作」，等用户明确确认后再执行**。未确认只记录、不发送。**例外**：BOSS 蓝领自动约面仅在 `CONTEXT.md` 的 `write_auth.boss.interview_invite: true` 与 `roles/boss-invite-policy.yaml` 的 `enabled: true` 同时成立且岗位命中白名单时，按 `skills/recruit-inbox/references/boss-auto-invite.md` 授权自动执行；默认关闭。
-- **BOSS 寻源只收藏，不主动打招呼**；收藏可以自动执行。
+- **收件合格自动**：读取、筛选、写本地台账可以直接做；**收件初筛通过后按 `CONTEXT.md` 第六节的平台规则自动执行对外动作（BOSS 未发过话术→发固定话术；猎聘/前程未发过消息且未投递→索要简历/邀投递；猎聘/前程已投递、智联通过→下载简历推北森），不需要用户逐条确认**。其他未覆盖的对外发送动作仍按 `CONTEXT.md` 第六节处理。**例外**：BOSS 蓝领自动约面仅在 `CONTEXT.md` 的 `write_auth.boss.interview_invite: true` 与 `roles/boss-invite-policy.yaml` 的 `enabled: true` 同时成立且岗位命中白名单时，按 `skills/recruit-inbox/references/boss-auto-invite.md` 授权自动执行；默认关闭。
+- **寻源合格自动**：BOSS 推荐页筛合格后自动打招呼（不收藏）；BOSS 搜索页只自动收藏（不打招呼）；猎聘/智联/前程搜索页筛合格后自动打招呼 → 下载简历 → 推北森（有索要简历动作的一并自动）；旧的打招呼限额已取消。其他未覆盖的动作按 `CONTEXT.md` 第六节。
 - **绝不自动在平台点「不合适」**；只在台账标记并写原因，等用户确认。
 - 平台未确认成功、报错、超时、遇到验证码/风控：不重试、不记成功，在台账备注写 `待人工核实：YYYY-MM-DD|动作|原因`。
 - 所有对外平台操作只通过对应 CLI，不用浏览器插件替代；CLI 不可用就停下并报告。

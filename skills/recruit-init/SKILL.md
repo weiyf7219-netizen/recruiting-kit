@@ -28,10 +28,11 @@ node tools/init-workspace.mjs --workspace "<workspace>"
 ├── docs/CHANGELOG.md
 ├── roles/_role-template.md、_sourcing-log-template.md
 ├── roles/boss-invite-policy.yaml（默认关闭的 BOSS 蓝领自动约面策略）
+├── config/beisen.json（北森凭据 + 运行时路径，appKey/appSecret 待填）
 ├── data/ledger.csv、data/seen.csv
 ├── skills/（5 个 skill）
 ├── tools/（确定性脚本）
-└── runtime/reports/ + runtime/plans/
+└── runtime/reports/ + runtime/plans/ + runtime/beisen/
 ```
 
 ## 2. 检查平台工具（失败不阻塞建工作区）
@@ -48,6 +49,7 @@ zhaopin --help
 - 需要 Node.js 22 或更高版本。
 - 没有 `boss` / `liepin` / `51job` / `job51` / `zhaopin` 命令、没有登录，或者本机没有 Chrome/Edge：记下来告诉用户，继续建工作区；不要把建工作区卡在这里。
 - 提醒用户各跑一次 `boss login`、`liepin login`、`51job login`、`zhaopin login` 扫码登录（这是人工步骤；只用到的平台才需要）。
+- 北森无需登录：CLI 在 `<套件根>/clis/recruiting-cli/beisen/bin/beisen.mjs`，凭据填在工作区 `config/beisen.json`（`appKey`/`appSecret`）；未填时北森推送不可用，如实告知。
 - 智联、前程如果本机没有对应 CLI：照实说明本轮只能先支持已安装的平台，不伪造。
 
 ## 3. 登记岗位
@@ -78,4 +80,4 @@ node tools/roles.mjs validate --workspace "<workspace>"
 
 1. 建了什么：工作区路径、核心文件各一句话（CONTEXT 是规则手册，台账是所有候选人总表，role 文件是岗位标准）。
 2. 还欠什么：未安装的 CLI、未登录的账号、待梳理的岗位。
-3. 怎么用：以后打开工作区，直接对 Agent 说「处理今天的收件」「寻源下一批」「梳理新岗位」即可。所有对外发送会给用户确认后再发。
+3. 怎么用：以后打开工作区，直接对 Agent 说「处理今天的收件」「寻源下一批」「梳理新岗位」即可。对外动作按 `CONTEXT.md` 第六节自动执行（收件/寻源初筛合格后的授权动作），未覆盖的其他对外发送会给用户确认后再发。

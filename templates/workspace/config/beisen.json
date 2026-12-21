@@ -1,0 +1,11 @@
+{
+  "envName": "prod",
+  "host": "https://openapi.italent.cn",
+  "appKey": "",
+  "appSecret": "",
+  "history": "../runtime/beisen/push-ledger.jsonl",
+  "outbox": "../runtime/beisen/outbox",
+  "tokenCache": "../runtime/beisen/token-cache.json",
+  "pollTries": 36,
+  "pollIntervalMs": 5000
+}

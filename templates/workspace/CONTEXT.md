@@ -39,17 +39,25 @@
 
 - （无）
 
-## 六、写操作授权（半自动默认）
+## 六、写操作授权（收件/寻源合格后自动）
 
-> 默认半自动：**读取、筛选、写本地台账可以直接做；任何对外发消息/打招呼/索要简历/下载简历/推送北森，必须先给用户看名单和话术，得到明确确认后才执行。**
-> BOSS 寻源的「收藏」属于本地留档动作，可自动执行；除此之外不要擅自扩大动作范围。
-> **唯一例外：BOSS 蓝领自动约面。** 只有 `write_auth.boss.interview_invite` 与 `roles/boss-invite-policy.yaml` 的 `enabled` 同时为 `true` 且岗位命中白名单时，才按 `skills/recruit-inbox/references/boss-auto-invite.md` 授权自动执行；默认关闭。
+> **收件**：读取、筛选、写本地台账直接做；**初筛通过后按平台规则自动执行对外动作，不需要用户逐条授权**：
+> - BOSS：之前没发过话术 → 自动发固定话术。
+> - 猎聘：我方没发过消息且对方未投递 → 自动索要简历；已投递 → 下载简历并推送北森。
+> - 前程：我方没发过消息且对方未投递 → 自动邀投递；已投递 → 下载简历并推送北森。
+> - 智联：自动下载简历并推送北森。
+> **寻源**（初筛合格后自动执行，无需逐条确认）：
+> - BOSS 推荐页：只自动打招呼，不收藏；BOSS 搜索页：只自动收藏，不打招呼。
+> - 猎聘 / 智联 / 前程 搜索页：自动打招呼 → 自动下载简历 → 推送北森；平台有索要简历动作时一并自动。
+> - 平台确认成功才算成功；失败/未确认记 `待人工核实`，不重试、不记成功。旧的打招呼限额已取消。
+> **禁止**：绝不自动在平台点「不合适」；不发 offer；失败不自动重试。
+> **例外：BOSS 蓝领自动约面。** 只有 `write_auth.boss.interview_invite` 与 `roles/boss-invite-policy.yaml` 的 `enabled` 同时为 `true` 且岗位命中白名单时，才按 `skills/recruit-inbox/references/boss-auto-invite.md` 授权自动执行；默认关闭。
 
 ```yaml
 write_auth:
-  mode: confirm_before_send
-  auto_actions: [boss.favorite]
-  confirm_actions: [boss.greet, boss.request_resume, liepin.greet, liepin.request_resume, liepin.request_contact, zhaopin.greet, zhaopin.request_resume, job51.greet, job51.invite, download_resume, beisen_push]
+  mode: auto_on_qualified
+  auto_actions: [boss.favorite, boss.recommend_greet, boss.inbox_send, liepin.search_greet, liepin.inbox_request_resume, zhaopin.search_greet, job51.search_greet, job51.inbox_invite, sourcing_request_resume, inbox_download_resume, sourcing_download_resume, beisen_push]
+  confirm_actions: [boss.request_resume, liepin.request_contact, zhaopin.request_resume]   # 其他未列出的对外动作一律先确认
   forbidden: [platform.reject, offer, auto_retry_unconfirmed]
   boss:
     interview_invite: false   # 与 roles/boss-invite-policy.yaml 的 enabled 同时为 true 才生效；无蓝领岗位保持 false

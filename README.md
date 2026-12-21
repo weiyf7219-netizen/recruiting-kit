@@ -28,7 +28,7 @@ recruiting-suite/
 
 ## 设计目标
 
-- **半自动**：读取、初筛、写本地台账自动做；任何对外发送（打招呼、发消息、索要简历、下载简历、推送北森）先给用户看名单和话术，确认后再发。
+- **半自动**：读取、初筛、写本地台账自动做；**收件初筛通过后按 `CONTEXT.md` 第六节规则自动执行对外动作**（BOSS 发话术；猎聘/前程索要简历或邀投递；猎聘/前程已投递、智联通过后下载简历推北森）；**寻源初筛合格后同样自动执行**（BOSS 推荐页打招呼、BOSS 搜索页收藏、猎聘/智联/前程搜索页打招呼→下载简历→推北森）；其余未覆盖的对外动作仍先给用户看名单和话术，确认后再发。
 - **寻源前先确认任务**：每次寻源先生成草案（岗位 + 每岗提取的 3 个关键词 + 本轮平台选择 + 工作城市 + 本次筛选），你在对话里勾选/修改，确认后才开始；每批最多 5 个岗位，每岗 1–3 个词，平台默认全选（BOSS/猎聘/智联/前程）也可只选部分；未选平台不调用。默认建议按优先级和冷日志日期排序，人工改词只对本次生效。每岗 `workCity` 和本次筛选值从岗位档案硬约束解析，也可在确认计划时临时覆盖 `city / degree / experience / age / salary / active`（日常主要调整城市和活跃度；一套 `filters` 统一应用到所有平台，各平台按自身能力取支持的参数，不做平台级单独配置），只对本次计划生效，不改岗位档案；各平台搜索 CLI 会把计划写法自动归一化为平台参数，平台无法精确表达时自动跳过并提示本地硬筛；所有平台搜索强制带 `--city`（51job 不传会搜全国）。平台筛选器固定配置、硬门槛映射和降级规则统一写在 `skills/recruit-sourcing/SKILL.md` 第 3 节，Agent 不临场改配。每轮每岗：BOSS 推荐页一次性滚完推荐列表（以平台末页为准，不设 300 人上限，固定带 `--hide-viewed-14d`，并按计划传 `--degree` / `--exp` / `--age` / `--active` 配置平台筛选器）；搜索页每词每平台至少看 5 页（平台无分页参数时按实际读取并在日志写明），BOSS 搜索带 `--hide-viewed-14d`；猎聘带 `--hide-viewed --hide-communicated team` 过滤已看/已沟通并自动切到普通搜索；智联带 `--hide-communicated`（页面「未聊过」）过滤已聊，每岗所有关键词、所有平台合计去重看 30 个新候选人。
 - **BOSS 蓝领自动约面（可选，默认关闭）**：BOSS-only 的收件子流程，需 `CONTEXT.md` 开关 + `roles/boss-invite-policy.yaml` 同时启用且岗位命中白名单；`boss-cli` 已提供 `doctor/status/send`，真机弹窗入口、7 个表单字段、提交后痕迹回读和固定通知发送已接入。
 - **一个岗位一个档案**：`roles/<slug>.md` 是唯一岗位标准；`## 当前搜索词卡片` 是唯一关键词来源，统一规则写在 `skills/recruit-sourcing/SKILL.md`，不做岗位级 YAML。
@@ -136,7 +136,7 @@ liepin login
 node clis/recruiting-cli/zhaopin/bin/zhaopin.mjs login
 ```
 
-北森需要按 `clis/recruiting-cli/beisen/config.example.json` 创建 `~/.beisen-cli/config.json` 并配置开放平台凭据；不用北森可跳过。
+北森：把 `clis/recruiting-cli/beisen/config.example.json` 复制为工作区里的 `config/beisen.json` 并填 `appKey` / `appSecret`（`history` / `outbox` / `tokenCache` 指向工作区 `runtime/beisen/`）；所有 beisen 命令带 `--config "<workspace>/config/beisen.json"`。不用北森可跳过。
 
 登录/扫码都是人工步骤；登录态保存在本机用户目录，不进入任何仓库。
 
@@ -168,7 +168,7 @@ node tools/sourcing-plan.mjs draft --workspace .
 - `data/ledger.csv`、`data/seen.csv` 里的真实候选人数据
 - `.browser-profile/`、各平台登录 profile、cookie、token
 - `.tmp/`、`.test-tmp/`、`node_modules/`
-- 北森 `~/.beisen-cli/config.json` 等凭据
+- 北森 `config/beisen.json` 等凭据（含 appKey/appSecret）
 
 ## 日常工作区结构
 
@@ -180,22 +180,24 @@ node tools/sourcing-plan.mjs draft --workspace .
 ├── roles/<slug>.md                   # 岗位对内档案 + 搜索词卡
 ├── roles/<slug>-sourcing-log.md      # 逐轮寻源冷日志
 ├── roles/boss-invite-policy.yaml     # BOSS 蓝领自动约面策略（默认关闭）
+├── config/beisen.json                # 北森凭据与运行时路径（appKey/appSecret 待填）
 ├── data/ledger.csv                   # 候选人台账（9+5 列）
 ├── data/seen.csv                     # 已看卡片去重表（90 天窗口）
 ├── skills/                           # 从 kit 复制
 ├── tools/                            # 从 kit 复制
 ├── runtime/reports/                  # 每轮摘要、mapping 报告、backups
-└── runtime/plans/                    # 确认后的寻源计划 JSON
+├── runtime/plans/                    # 确认后的寻源计划 JSON
+└── runtime/beisen/                   # 北森 token 缓存 / outbox / 推送历史
 ```
 
 ## 平台支持
 
 平台动作通过上面的独立 CLI 完成；本仓库只负责流程、筛选规则、台账和去重：
 
-- BOSS：`boss-cli`（寻源合格自动收藏；收件/寻源对外发送需用户确认；蓝领自动约面为默认关闭的可选收件子流程；`recommend` 已支持配置推荐页平台筛选器）
-- 猎聘：`liepin-cli`（发送/索要简历等需用户确认；搜索固定带 `--hide-viewed --hide-communicated team`）
-- 前程：官方 `51job-cli` 提供 13 维筛选和登录态（`--city` 是**期望工作地**，支持逗号多城市如 `广州,深圳`；支持 `--active` 活跃度，0.1.2 没有已看/已聊筛选）；`recruiting-cli/job51` 包装 `job51 search ... --page N` 补充分页，并把计划写法自动归一化为官方枚举；无法精确表达的经验/年龄区间自动跳过并提示本地硬筛；另提供人才沟通收件/附件/邀投递。
-- 智联：`recruiting-cli/zhaopin`；`search` + `next` 已写入固定寻源配置，平台筛选器按计划硬条件配置学历、经验、年龄、活跃度，并固定带 `--hide-communicated`（勾选页面「未聊过」）过滤已聊；计划原值可直接传，CLI 自动把开放/非预设区间转成 `--exp-custom` / `--age-custom`；默认活跃度 `近3天`，`--city` 按期望城市做本地筛选；无已看参数，靠 `seen.csv` 去重。
+- BOSS：`boss-cli`（寻源：推荐页筛合格后自动打招呼、不收藏，搜索页只自动收藏；收件初筛通过且未发过话术时自动发固定话术；蓝领自动约面为默认关闭的可选收件子流程；`recommend` 已支持配置推荐页平台筛选器）
+- 猎聘：`liepin-cli`（收件初筛通过：未发过消息且未投递→自动索要简历，已投递→下载简历推北森；寻源搜索页筛合格后自动打招呼→下载简历→推北森（索要简历也自动）；搜索固定带 `--hide-viewed --hide-communicated team`）
+- 前程：官方 `51job-cli` 提供 13 维筛选和登录态（`--city` 是**期望工作地**，支持逗号多城市如 `广州,深圳`；支持 `--active` 活跃度，0.1.2 没有已看/已聊筛选）；`recruiting-cli/job51` 包装 `job51 search ... --page N` 补充分页，并把计划写法自动归一化为官方枚举；无法精确表达的经验/年龄区间自动跳过并提示本地硬筛；另提供人才沟通收件/附件/邀投递；寻源搜索页筛合格后自动打招呼（官方 `51job greet`）→下载简历→推北森；收件初筛通过：未发过消息且未投递→自动邀投递，已投递→下载简历推北森。
+- 智联：`recruiting-cli/zhaopin`；`search` + `next` 已写入固定寻源配置，平台筛选器按计划硬条件配置学历、经验、年龄、活跃度，并固定带 `--hide-communicated`（勾选页面「未聊过」）过滤已聊；计划原值可直接传，CLI 自动把开放/非预设区间转成 `--exp-custom` / `--age-custom`；默认活跃度 `近3天`，`--city` 按期望城市做本地筛选；无已看参数，靠 `seen.csv` 去重；寻源搜索页筛合格后自动打招呼→下载简历→推北森；收件初筛通过→自动下载简历推北森。
 - 北森：`recruiting-cli/beisen`（开放平台推送/校验；写操作默认 dry-run，需显式 `--confirm`）
 - 其他平台没有对应 CLI 时跳过并如实说明
 
