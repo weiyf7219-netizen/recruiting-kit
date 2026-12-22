@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { addRole, makeWorkspace, runTool } from './helpers.mjs';
@@ -102,7 +102,7 @@ test('sourcing-plan confirm: allows per-run filter overrides without changing ro
     roles: [{
       roleId: 'ROLE-A',
       keywords: ['Java后端'],
-      filters: { city: '广州', active: '近30日活跃', degree: '本科及以上', salary: '30-50K' }
+      filters: { city: '广州', active: '近30日活跃', degree: '本科及以上', gender: '女', salary: '30-50K' }
     }]
   };
   const result = runTool(ws, 'sourcing-plan.mjs', ['confirm', '--workspace', ws], JSON.stringify(payload));
@@ -114,6 +114,7 @@ test('sourcing-plan confirm: allows per-run filter overrides without changing ro
     degree: '本科及以上',
     experience: null,
     age: null,
+    gender: '女',
     salary: '30-50K',
     active: '近30日活跃'
   });
@@ -127,6 +128,23 @@ test('sourcing-plan confirm: allows per-run filter overrides without changing ro
   const badKey = runTool(ws, 'sourcing-plan.mjs', ['confirm', '--workspace', ws], JSON.stringify({ roles: [{ roleId: 'ROLE-A', filters: { activeDays: 30 } }] }));
   assert.notEqual(badKey.status, 0);
   assert.match(badKey.stderr, /filters 含不支持的键/);
+});
+
+test('sourcing-plan: parses 性别要求 from role profile and allows per-run override', async t => {
+  const ws = await makeWorkspace(t, 'plan-gender');
+  await addRole(ws, { id: 'ROLE-A', name: 'A岗', priority: '最高', slug: 'a', keywords: ['Java后端'], logDates: [] });
+  const rolePath = path.join(ws, 'roles', 'a.md');
+  const text = await readFile(rolePath, 'utf8');
+  await writeFile(rolePath, text.replace('- 薪资带宽：30-50K', '- 性别要求：女\n- 薪资带宽：30-50K'), 'utf8');
+  const draft = runTool(ws, 'sourcing-plan.mjs', ['draft', '--workspace', ws, '--date', '2026-12-18']);
+  assert.equal(draft.status, 0, draft.stderr);
+  assert.equal(draft.json.roles.find(role => role.roleId === 'ROLE-A').filters.gender, '女');
+  const confirmed = runTool(ws, 'sourcing-plan.mjs', ['confirm', '--workspace', ws], JSON.stringify({ date: '2026-12-18', roles: [{ roleId: 'ROLE-A', filters: { city: '深圳' } }] }));
+  assert.equal(confirmed.status, 0, confirmed.stderr);
+  assert.equal(confirmed.json.roles[0].filters.gender, '女');
+  const overridden = runTool(ws, 'sourcing-plan.mjs', ['confirm', '--workspace', ws], JSON.stringify({ date: '2026-12-18', roles: [{ roleId: 'ROLE-A', filters: { city: '深圳', gender: '男' } }] }));
+  assert.equal(overridden.status, 0, overridden.stderr);
+  assert.equal(overridden.json.roles[0].filters.gender, '男');
 });
 
 test('sourcing-plan confirm: uses one shared filters config and rejects per-platform overrides', async t => {

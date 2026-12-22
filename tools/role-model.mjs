@@ -257,6 +257,7 @@ export function parseHardFilters(markdown) {
     degree: null,
     experience: null,
     age: null,
+    gender: null,
     salary: null,
     active: null
   };
@@ -265,6 +266,7 @@ export function parseHardFilters(markdown) {
     degree: ['学历要求', '学历'],
     experience: ['经验要求', '经验'],
     age: ['年龄要求', '年龄'],
+    gender: ['性别要求', '性别'],
     salary: ['薪资带宽', '薪资要求', '薪资'],
     active: ['活跃度要求', '活跃度']
   };

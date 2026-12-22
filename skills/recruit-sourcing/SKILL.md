@@ -22,14 +22,14 @@ description: >
 node tools/sourcing-plan.mjs draft --workspace "<workspace>"
 ```
 
-脚本返回可选平台 `platforms`（默认 `["boss","liepin","zhaopin","51job"]`）和 `platformOptions`（平台 id/中文名），以及所有可选在招岗位：`roleId`、`name`、`priority`、`suggested`（默认建议本批前 5 个）、`defaultKeywords`（按热卡和冷日志提取的 3 个词）、`keywords`（热卡全部有效词）、`workCity`、`filters`（从岗位档案「硬约束」解析出的城市/学历/经验/年龄/薪资/活跃度默认值）、`warnings`（如今日已寻、低优先级 7 天内已寻）。Agent 在对话中展示草案并**暂停等待用户确认**，示例：
+脚本返回可选平台 `platforms`（默认 `["boss","liepin","zhaopin","51job"]`）和 `platformOptions`（平台 id/中文名），以及所有可选在招岗位：`roleId`、`name`、`priority`、`suggested`（默认建议本批前 5 个）、`defaultKeywords`（按热卡和冷日志提取的 3 个词）、`keywords`（热卡全部有效词）、`workCity`、`filters`（从岗位档案「硬约束」解析出的城市/学历/经验/年龄/性别/薪资/活跃度默认值）、`warnings`（如今日已寻、低优先级 7 天内已寻）。Agent 在对话中展示草案并**暂停等待用户确认**，示例：
 
 ```text
 寻源计划草案（YYYY-MM-DD）
 可选平台（默认全选）：BOSS、猎聘、智联、前程
 建议岗位（默认选中，最多 5 个）：
 1. ROLE-01 后端工程师 — 默认关键词：Java后端、高并发、Go
-   默认筛选：城市=深圳；学历=本科及以上；经验=3-5年；年龄=未设；薪资=30-50K；活跃度=未设
+   默认筛选：城市=深圳；学历=本科及以上；经验=3-5年；年龄=未设；性别=未设；薪资=30-50K；活跃度=未设
 2. ROLE-02 前端工程师 — 默认关键词：React、TypeScript、Node.js
 
 其他可选岗位：
@@ -43,7 +43,7 @@ node tools/sourcing-plan.mjs draft --workspace "<workspace>"
 - 默认选中 `suggested=true` 的岗位；用户可增删任何 `roles` 中的岗位，但最多 **5 个**。
 - **本轮平台选择**：`platforms` 在计划顶层，默认 `["boss","liepin","zhaopin","51job"]`；用户可只选部分平台（如只跑 BOSS、智联）。平台选择不进入 `filters`，仍是一套 `filters` 对所有选中平台生效。未选平台不调用、不写日志；选中平台按固定顺序 BOSS → 猎聘 → 智联 → 51job 串行执行。
 - 每岗默认使用 `defaultKeywords`；用户可改写、增删，最终每岗 **1–3 个关键词**。允许用户输入热卡以外的自定义词，但只对本次计划生效，不自动修改岗位搜索词卡。
-- **本次筛选覆盖**：用户可以对某岗本次搜索覆盖 `filters` 里的 `city`、`degree`、`experience`、`age`、`salary`、`active`，例如池子浅了改 `city=广州`，或切换 `active`（如岗位平台实际提供的「近30日活跃」文案）。实际搜索中最常调整的是 `city` 和 `active`；其他字段默认取自岗位档案。覆盖只对本次计划生效，**不改岗位档案默认值**；未写的字段用岗位档案默认值。`city` 不允许为空，明确全国不限写 `不限`。
+- **本次筛选覆盖**：用户可以对某岗本次搜索覆盖 `filters` 里的 `city`、`degree`、`experience`、`age`、`gender`、`salary`、`active`，例如池子浅了改 `city=广州`，或切换 `active`（如岗位平台实际提供的「近30日活跃」文案）。实际搜索中最常调整的是 `city` 和 `active`；其他字段默认取自岗位档案。覆盖只对本次计划生效，**不改岗位档案默认值**；未写的字段用岗位档案默认值。`city` 不允许为空，明确全国不限写 `不限`。
 - **一套统一筛选，不做平台级配置**：`filters` 对整个计划的所有选中平台生效；不同平台只按自身能力使用其中支持的字段（见第 3 节），不按平台分别配置。确实需要不同城市分别跑时，拆成两次计划。
 - 带 `warnings` 的岗位（今日已寻过、低优先级 7 天内已寻过）要明确标出；用户坚持选择时可以加入计划，但必须提醒。
 - 用户回复“按草案开始”= 使用 `suggested` 岗位 + 各自的 `defaultKeywords` + 默认 `filters`；用户取消则结束，不调用 confirm、不搜索、不写日志。
@@ -67,13 +67,13 @@ JSON
 
 - **本批每岗关键词 = 确认计划里的 `roles[].keywords`**：默认由脚本从岗位搜索词卡按冷日志提取 3 个——优先从未在日志出现过的词，其次最久没用过的词，同时间按词卡顺序；热卡不足 3 个按实际数量。用户确认时可改为 1–3 个。**Agent 不自作主张加词、换词、扩词；人工改词只对本次计划生效，不自动改热卡。**
 - **工作城市强制进入平台筛选**：每岗 `workCity` 取自确认计划的 `roles[].filters.city`（默认来自 `roles/<slug>.md` 的「硬约束」行 `- 工作城市：深圳` 或 `- 必须坐班深圳`），确认计划时必填；明确全国不限才写 `不限`。除 `workCity` 为 `不限/全国` 外：BOSS 搜索、猎聘搜索、智联搜索、51job 搜索都必须显式传 `--city "<workCity>"`，**每次调用/每一页都传，不得省略**；特别是 51job 不传 `--city` 会搜全国，视为错误。平台/入口没有城市参数时（如 BOSS 推荐页），必须在卡片/详情层按 `workCity` 硬筛，不能把外地卡片判合格；无法确认城市的卡片判 `pending`。
-- **本次筛选以计划 `roles[].filters` 为准**：岗位档案只提供默认值；计划确认时可临时覆盖 `city / degree / experience / age / salary / active`（日常主要调整 `city` 和 `active`）；一套 `filters` 对所有选中平台生效，各平台按自身能力只使用支持的字段（见第 3 节）；覆盖只对本次计划生效，不改岗位档案；执行时不得用档案默认值覆盖计划里的本次覆盖值。
-- **BOSS 推荐页（计划选中 `boss` 时每岗必做）**：用 `boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] --hide-viewed-14d` 配置推荐页平台筛选器并一次性滚到平台末页，读取整份推荐列表；**不能只传 `--hide-viewed-14d` 而漏掉学历、经验、年龄、活跃度**。CLI 会打开推荐页「筛选」面板，清除旧筛选后设置并点击「确定」；`--hide-viewed-14d` 设置平台「近期没有看过=近14天没有」并保留客户端未看过过滤。`boss-cli` 的 `recommend --all` 不再设 300 人上限，按平台实际可加载人数滚到末页；若因超时或平台异常未到末页，日志及摘要写明实际读取人数和原因。滚完后把全部卡片整理为 `cards` 交给 `filter.mjs` 去重，再按硬约束（含工作城市、薪资）筛卡片；推荐页单独处理，不占搜索页 30 人额度。
+- **本次筛选以计划 `roles[].filters` 为准**：岗位档案只提供默认值；计划确认时可临时覆盖 `city / degree / experience / age / gender / salary / active`（日常主要调整 `city` 和 `active`）；一套 `filters` 对所有选中平台生效，各平台按自身能力只使用支持的字段（见第 3 节）；覆盖只对本次计划生效，不改岗位档案；执行时不得用档案默认值覆盖计划里的本次覆盖值。
+- **BOSS 推荐页（计划选中 `boss` 时每岗必做）**：用 `boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] --hide-viewed-14d` 配置推荐页平台筛选器并一次性滚到平台末页，读取整份推荐列表；**不能只传 `--hide-viewed-14d` 而漏掉学历、经验、年龄、性别、活跃度**。CLI 会打开推荐页「筛选」面板，清除旧筛选后设置并点击「确定」；`--hide-viewed-14d` 设置平台「近期没有看过=近14天没有」并保留客户端未看过过滤。`boss-cli` 的 `recommend --all` 不再设 300 人上限，按平台实际可加载人数滚到末页；若因超时或平台异常未到末页，日志及摘要写明实际读取人数和原因。滚完后把全部卡片整理为 `cards` 交给 `filter.mjs` 去重，再按硬约束（含工作城市、薪资）筛卡片；推荐页单独处理，不占搜索页 30 人额度。
 - **搜索页（每词每平台）**：每个关键词在每个选中平台从第 1 页开始顺序翻页（BOSS / 猎聘用 `--page`，智联用 `search` 后 `next`，51job 用 `job51 search --page`），**至少读 5 页**（平台无更多结果时按实际读取，并在日志备注实际页数/人数，不能假记 5 页）。每页结果交给 `filter.mjs` 去重并按 `seen_key` 合并到该岗位本轮搜索新候选人池。所有已选平台的所有关键词都按规则读完后，按「固定平台顺序 BOSS→猎聘→智联→51job（只取计划 `platforms` 中选中的平台）；同一平台按计划 `roles[].keywords` 顺序；同一关键词按页码顺序」从池中取前 **30 人**做卡片评估（每岗所有关键词、所有选中平台合计 30 人，不足 30 按实际数量）。
 - **搜索必须过滤已看/已沟通**：BOSS 搜索固定带 `--hide-viewed-14d`（平台「过滤近14天查看」）；猎聘搜索固定带 `--hide-viewed --hide-communicated team`（隐藏已查看 + 隐藏我和同事已沟通）；智联搜索固定带 `--hide-communicated`（勾选页面「未聊过」，过滤已聊；智联没有已看参数）；前程 CLI 没有对应筛选能力（官方 51job-cli 无已看/已聊参数），不编造参数，依赖 `seen.csv` 去重并在日志备注。
 - **平台顺序**：只执行计划 `platforms` 中选中的平台，按固定顺序 BOSS（先推荐页，再搜索页）→ 猎聘 → 智联 → 51job 串行执行；未选平台不调用，选中平台缺少 CLI 时跳过并注明。
 - **搜索间隔 3–4 秒**，避免空结果；翻页调用之间同样间隔。
-- **硬门槛只交给平台筛选器**（城市、学历、经验、年龄线、薪资；岗位档案明确写死才传），按下文「3. 平台筛选器固定配置」执行；**过滤已看/已沟通是固定必带项**；本表已固化参数，不得临场省略或改写法。每次带关键词搜索、每次翻页都显式带齐筛选参数。
+- **硬门槛只交给平台筛选器**（城市、学历、经验、年龄线、性别、薪资；岗位档案明确写死才传），按下文「3. 平台筛选器固定配置」执行；**过滤已看/已沟通是固定必带项**；本表已固化参数，不得临场省略或改写法。每次带关键词搜索、每次翻页都显式带齐筛选参数。
 - **详情按需打开，不设数量上限**（跨平台合计）；卡片明显不符合不打开详情。
 - **对外动作（初筛合格后自动执行，无需逐条确认）**：
   - BOSS 推荐页：筛合格后只自动打招呼、不收藏 —— `boss greet <姓名> --job "<BOSS岗位名>"`（在当前已加载的推荐列表快照内定位，快照过期按流程重新加载）；以会话出现沟通记录为成功。
@@ -95,8 +95,8 @@ JSON
 
 | 入口 | 固定命令模板 | 岗位 | 城市 | 已看/已沟通 | 不传 |
 |---|---|---|---|---|---|
-| BOSS 推荐页 | `boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] --hide-viewed-14d` | 位置参数必带，用 `BOSS岗位名`（没有则用 CONTEXT 岗位名） | 无 `--city`；读回后按 `workCity` 卡片层硬筛 | `--hide-viewed-14d`（平台「近期没有看过=近14天没有」+客户端未看过） | 薪资（固定档位无法精确匹配时本地筛）、专业等软条件 |
-| BOSS 搜索页 | `boss search "<关键词>" --job "<BOSS岗位名>" --city "<workCity>" [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--salary "<filters.salary>"] --hide-viewed-14d --page <N> --json` | `--job` 必带，禁止省略（省了会切不限职位） | `--city` 必带；仅 `workCity` 为 `不限/全国` 才省 | `--hide-viewed-14d`（平台过滤近14天查看） | 院校、专业、行业、公司等软条件 |
+| BOSS 推荐页 | `boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] --hide-viewed-14d` | 位置参数必带，用 `BOSS岗位名`（没有则用 CONTEXT 岗位名） | 无 `--city`；读回后按 `workCity` 卡片层硬筛 | `--hide-viewed-14d`（平台「近期没有看过=近14天没有」+客户端未看过） | 薪资需恰好为固定档位才传（3K以下/3-5K/5-10K/10-20K/20-50K/50K以上，否则本地筛）、专业等软条件 |
+| BOSS 搜索页 | `boss search "<关键词>" --job "<BOSS岗位名>" --city "<workCity>" [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] [--salary "<filters.salary>"] --hide-viewed-14d --page <N> --json` | `--job` 必带，禁止省略（省了会切不限职位） | `--city` 必带；仅 `workCity` 为 `不限/全国` 才省 | `--hide-viewed-14d`（平台过滤近14天查看） | 院校、专业、行业、公司等软条件 |
 | 猎聘搜索页 | `liepin search "<关键词>" --city "<workCity>" [--degree "<filters.degree>"] [--experience "<filters.experience>"] [--age "<filters.age>"] [--salary "<filters.salary>"] --hide-viewed --hide-communicated team --page <N> --json` | 搜索没有岗位筛选参数，不传 | `--city` 必带（按现居住地过滤）；仅 `不限/全国` 才省 | `--hide-viewed --hide-communicated team` | 活跃度、行业、公司等软条件（活跃度无平台参数） |
 | 智联搜索页 | `zhaopin search "<关键词>" --job "<智联岗位名>" --city "<workCity>" [--edu "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] --active "<filters.active 或 近3天>" --hide-communicated --json` | `--job` 必带，禁止省略（智联不允许“不限职位”） | `--city` 必带；CLI 按**期望城市本地筛选**；仅 `不限/全国` 才省；必须写具体城市 | `--hide-communicated`（页面「未聊过」，过滤已聊；无已看参数） | 薪资、行业等软条件；不存在的 flag |
 | 智联翻页 | `zhaopin next --city "<workCity>" --hide-communicated --json` | 沿用上一页岗位和平台筛选，不重设 | 每页都传 `--city`，CLI 每页重新做期望城市过滤 | `--hide-communicated` 只校验「未聊过」仍勾选；未勾选则停 | 不传已看/已聊假参数 |
@@ -111,11 +111,11 @@ JSON
 
 ### 3.2 岗位硬门槛值固定映射
 
-只传确认计划 `roles[].filters` 里当前平台支持且非空的项；`filters` 默认值来自岗位档案硬约束，用户本次覆盖的以覆盖值为准；没写或平台不支持就一律不传，不能执行中途临时加软条件。岗位档案模板推荐写 `- 工作城市：深圳`、`- BOSS岗位名：...`、`- 智联岗位名：...`、`- 51job岗位名：...`（可选）、`- 学历要求：...`、`- 经验要求：...`、`- 年龄要求：...`、`- 薪资带宽：...`；若写明，按下表翻译：
+只传确认计划 `roles[].filters` 里当前平台支持且非空的项；`filters` 默认值来自岗位档案硬约束，用户本次覆盖的以覆盖值为准；没写或平台不支持就一律不传，不能执行中途临时加软条件。岗位档案模板推荐写 `- 工作城市：深圳`、`- BOSS岗位名：...`、`- 智联岗位名：...`、`- 51job岗位名：...`（可选）、`- 学历要求：...`、`- 经验要求：...`、`- 年龄要求：...`、`- 性别要求：...`、`- 薪资带宽：...`；若写明，按下表翻译：
 
 **筛选值由各平台 CLI 统一归一化**：Agent 直接把确认计划 `roles[].filters` 的原值传给平台 CLI（`--degree`/`--exp`/`--age`/`--active`/`--edu`/`--experience`/`--salary` 等），不要手工为平台改写计划值。智联会自动把 `3年及以上` 转 `--exp-custom "3-不限"`、`40岁及以下` 转 `--age-custom "不限,40"`、`30天内活跃` 转 `近1个月`；猎聘/51job 自动映射固定档位，无法精确表达的开放/自定义区间自动跳过并在 stderr/meta 提示本地硬筛，不猜近似；无法识别的值报错并列出平台可选值。**智联搜索必须按计划 `filters` 配置全部支持的硬条件**：学历（`--edu`）、经验（`--exp`）、年龄（`--age`）、活跃度（`--active`），并固定附加过滤已聊（`--hide-communicated`，页面「未聊过」）；`--job`、`--city` 仍为必带搜索条件。薪资无筛选参数，转本地硬筛。
 
-**BOSS 推荐页同样必须按确认计划 `filters` 的硬条件配置平台筛选器**：传 `--degree "<filters.degree>"`、`--exp "<filters.experience>"`、`--age "<filters.age>"`、`--active "<filters.active>"` 和固定 `--hide-viewed-14d`（只传非空项）。CLI 会打开推荐页「筛选」面板、清除旧筛选、设置后点击确定；支持映射：`本科及以上` → 本科+硕士+博士，`3年及以上` → 3-5年+5-10年+10年以上，`40岁及以下` → 年龄滑块 16-40，`近30日活跃` → 本月活跃。推荐页薪资只有固定档位（3K以下 / 3-5K / 5-10K / 10-20K / 20-50K / 50K以上），计划写法（如 22-30K）无法精确对应 → 不传 `--salary`，本地筛；不得只传 `--hide-viewed-14d` 漏配学历/经验/年龄/活跃度。
+**BOSS 推荐页同样必须按确认计划 `filters` 的硬条件配置平台筛选器**：传 `--degree "<filters.degree>"`、`--exp "<filters.experience>"`、`--age "<filters.age>"`、`--active "<filters.active>"`、`--gender "<filters.gender>"` 和固定 `--hide-viewed-14d`（只传非空项）。CLI 会打开推荐页「筛选」面板、清除旧筛选、设置后点击确定；支持映射：`本科及以上` → 本科+硕士+博士，`3年及以上` → 3-5年+5-10年+10年以上，`40岁及以下` → 年龄滑块 16-40，`近30日活跃` → 本月活跃，`性别要求：女` → 性别选「女」。推荐页薪资只有固定档位（3K以下 / 3-5K / 5-10K / 10-20K / 20-50K / 50K以上）：`filters.salary` 恰好等于其中一档才传 `--salary "<filters.salary>"`，否则（如 22-30K）不传、本地筛；不得只传 `--hide-viewed-14d` 漏配学历/经验/年龄/活跃度。
 
 | 岗位档案写死项 | BOSS 搜索 | 猎聘搜索 | 智联搜索 | 51job 搜索 |
 |---|---|---|---|---|
@@ -130,18 +130,19 @@ JSON
 | `经验要求：3-8年` 这类自定义区间 | 原值 `--exp`（CLI→`--exp-range "3-8"`） | 原值 `--experience`（无精确档位，自动跳过并本地筛） | 原值 `--exp`（CLI→`--exp-custom "3-8"`） | 原值 `--exp`（无精确档位，自动跳过并本地筛） |
 | `年龄要求：20-35` | 原值 `--age`（CLI→`--age-range "20-35"`） | 原值 `--age`（CLI→`20,35`） | 原值 `--age`（CLI→`--age-custom "20,35"`） | 原值 `--age`（无精确档位，自动跳过并本地筛） |
 | `年龄要求：40岁及以下` | 原值 `--age`（CLI→`--age-range "16-40"`） | 原值 `--age`（CLI→`16,40`） | 原值 `--age`（CLI→`--age-custom "不限,40"`） | 原值 `--age`（无精确档位，自动跳过并本地筛） |
+| `性别要求：女` | 原值 `--gender`（不限/男/女） | 无筛选参数，本地筛 | 无筛选参数，本地筛 | 无筛选参数，本地筛 |
 | `薪资要求：30-50K` | 原值 `--salary`（CLI 映射到页面「薪资区间」双列下拉，如 22-30K → 22K-30K） | 原值 `--salary`（命中固定档才生效） | 无筛选参数，本地筛 | 无精确档位，本地筛（官方 `--salary` 只认页面枚举） |
 | `filters.active`（仅本次计划覆盖） | 原值 `--active`（`30天内活跃`→近一个月活跃；为空不传） | 无活跃天数参数，不传，本地筛/记录 | 原值 `--active`（或空时默认近3天；`30天内活跃`→近1个月） | 原值 `--active`（`30天内活跃`→近1个月；为空不传） |
 
-**各平台搜索 CLI 都支持计划写法自动归一化**：BOSS 搜索识别学历/经验/年龄/活跃度/薪资并转成平台预设、滑块区间或薪资区间（`3年及以上` → `3-10+`、`40岁及以下` → `16-40`、`30天内活跃` → `近一个月活跃`、`22-30K` → 薪资区间 22K-30K）；智联把开放/非预设区间自动转自定义区间（`3年及以上` → `--exp-custom "3-不限"`、`40岁及以下` → `--age-custom "不限,40"`、`3-8年` → `--exp-custom "3-8"`）；猎聘自动把学历计划写法转平台学历、把 `20-35`/`40岁及以下` 转年龄区间；51job 自动把学历/经验/年龄/活跃度计划写法转官方枚举。Agent 直接传计划 `filters` 原值即可，不必手工翻译成区间（仍兼容显式 `--exp-range`/`--age-range`/`--exp-custom`/`--age-custom` 高级用法）。
+**各平台搜索 CLI 都支持计划写法自动归一化**：BOSS 搜索识别学历/经验/年龄/性别/活跃度/薪资并转成平台预设、滑块区间或下拉选项（`女` → 性别下拉 `女`、`22-30K` → 薪资区间 22K-30K）（`3年及以上` → `3-10+`、`40岁及以下` → `16-40`、`30天内活跃` → `近一个月活跃`、`22-30K` → 薪资区间 22K-30K）；智联把开放/非预设区间自动转自定义区间（`3年及以上` → `--exp-custom "3-不限"`、`40岁及以下` → `--age-custom "不限,40"`、`3-8年` → `--exp-custom "3-8"`）；猎聘自动把学历计划写法转平台学历、把 `20-35`/`40岁及以下` 转年龄区间；51job 自动把学历/经验/年龄/活跃度计划写法转官方枚举。Agent 直接传计划 `filters` 原值即可，不必手工翻译成区间（仍兼容显式 `--exp-range`/`--age-range`/`--exp-custom`/`--age-custom` 高级用法）。
 
 - **无法精确表达时的处理**：智联的开放区间总有自定义区间可用，必须传；猎聘/51job 只有固定档位，如果计划值无法精确表达（如 `3年及以上`、`3-8年`、`40岁及以下`），CLI 会自动不传该平台参数并输出提示（猎聘 `meta.ignored`），由本地硬筛并在日志/摘要写明；不要传近似档位。无法识别的值由 CLI 报错并列出可选值，不猜近似。
 
 
 ### 3.3 固定降级规则
 
-1. 计划 `filters` 没写学历/经验/年龄/薪资/活跃度 → 该参数不传；不要因为“可能更准”临时补。计划里显式覆盖的值必须生效，不能退回岗位档案默认值。
-2. 平台没有对应筛选能力（猎聘无活跃天数筛选、智联无已看/薪资筛选（学历/经验/年龄/活跃度/过滤已聊均支持，开放区间用自定义区间）、51job 无已看/已聊筛选、51job/猎聘无法精确对应的自定义区间/档位）→ 不编造参数、不报错退出整轮；继续用卡片可见字段和详情硬筛，无法确认就判 `pending` 并在日志/摘要写明。
+1. 计划 `filters` 没写学历/经验/年龄/性别/薪资/活跃度 → 该参数不传；不要因为“可能更准”临时补。计划里显式覆盖的值必须生效，不能退回岗位档案默认值。
+2. 平台没有对应筛选能力（猎聘无活跃天数筛选、猎聘/智联/51job 无性别筛选、智联无已看/薪资筛选（学历/经验/年龄/活跃度/过滤已聊均支持，开放区间用自定义区间）、51job 无已看/已聊筛选、51job/猎聘无法精确对应的自定义区间/档位）→ 不编造参数、不报错退出整轮；继续用卡片可见字段和详情硬筛，无法确认就判 `pending` 并在日志/摘要写明。
 3. 计划/岗位档案写的是平台枚举不支持的写法（如自定义区间遇到猎聘固定档，或 `active` 文案不在 BOSS / 智联 / 51job 下拉里）→ 平台参数不传，转本地核对/记录；如果是本次必改的 `active` 覆盖，CLI 报错列出可选值后停下把可选值给用户确认，不猜近似值。
 4. 某平台城市联想不接受计划里的写法（如省级「广东」）→ 只停止该平台本轮，把可选城市/选项给用户，让用户改为具体城市或拆分多城市搜索；其他平台仍用同一个 `filters.city` 继续或重试，不得静默退回全国或默认值。
 5. 平台/入口无城市参数（BOSS 推荐页）→ 读回后按 `roles[].filters.city` 强制筛卡片；无法确认城市判 `pending`。
@@ -152,24 +153,25 @@ JSON
 ### BOSS 推荐页
 
 ```bash
-boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] --hide-viewed-14d
+boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] --hide-viewed-14d
 ```
 
-- 按 3.1/3.2 固定配置：`--degree` / `--exp` / `--age` / `--active` 会配置推荐页「筛选」面板（清除旧筛选后设置并确定）；`--hide-viewed-14d` 设置平台「近期没有看过=近14天没有」并保留客户端未看过过滤。
+- 按 3.1/3.2 固定配置：`--degree` / `--exp` / `--age` / `--active` / `--gender` 会配置推荐页「筛选」面板（清除旧筛选后设置并确定）；`--hide-viewed-14d` 设置平台「近期没有看过=近14天没有」并保留客户端未看过过滤。
 - 常见计划值由 CLI 映射：`本科及以上` 展开为 本科+硕士+博士；`3年及以上` 展开为 3-5年+5-10年+10年以上；`40岁及以下` 设为年龄滑块 16-40；`近30日活跃` 映射为 `本月活跃`（也支持平台原生选项：在校/应届、1-3年、3-5年、5-10年、10年以上、今日活跃、3日内活跃、本周活跃、本月活跃等）。
-- 推荐页筛选面板没有城市和精确薪资字段；`--city` 不传，去重后按 `workCity` 卡片层硬筛；薪资无精确档位时本地筛。
+- 推荐页筛选面板支持性别（不限/男/女，`--gender`），没有城市和精确薪资字段；`--city` 不传，去重后按 `workCity` 卡片层硬筛；`filters.salary` 恰好等于固定档位时传 `--salary`，否则本地筛。
 - 一次性滚完推荐列表（以平台末页为准，不设 300 人上限）；不要只读首屏、不要按页分批。
 - 把返回文本整理成 `cards` 数组（每项保留 `platform: "boss"`、姓名、序号/稳定 ID、岗位、公司等可见字段），交给 `filter.mjs` 去重；去重后的新卡片按硬约束筛。
 
 ### BOSS 搜索页
 
 ```bash
-boss search "<关键词>" --job "<BOSS岗位名>" --city "<工作城市>" [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--salary "<filters.salary>"] --hide-viewed-14d --page 1 --json
+boss search "<关键词>" --job "<BOSS岗位名>" --city "<工作城市>" [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] [--salary "<filters.salary>"] --hide-viewed-14d --page 1 --json
 # 继续 --page 2 ... 至少到第 5 页；每页都带相同参数，输出后做去重合并
 ```
 
 - `--job` 和 `--city` 是必带项，不省略；计划 `filters.city` 为 `不限/全国` 时才省 `--city`。
 - `--degree` / `--exp` / `--age` / `--active` 直接传计划 `roles[].filters` 的生效值：有值就传，为空不传；CLI 自动识别计划写法（`3年及以上` → `3-10+`、`40岁及以下` → `16-40`、`30天内活跃` → `近一个月活跃`），也可显式传 `--exp-range` / `--age-range`；平台无法识别的写法 CLI 会报错并列出可选值，不猜近似。
+- `--gender` 直接传计划 `filters.gender` 原值（`不限`/`男`/`女`/`男性`/`女性`；为空不传）。
 - `--salary` 直接传计划 `filters.salary` 原值（如 `22-30K` → 22K-30K、`20K以上` → 20K-不限、`30K以下` → 不限-30K；平台档位为 1K-50K 逐 K + 60/70/80/90/100/150/200K）；无法识别或不在档位内 CLI 报错并列出可选值，不猜。
 - `--hide-viewed-14d` 对应平台「过滤近14天查看」筛选；页面没有该控件时 CLI 会报错，按失败处理，不静默忽略。
 
