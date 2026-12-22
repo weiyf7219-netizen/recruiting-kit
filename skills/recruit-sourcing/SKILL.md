@@ -74,7 +74,7 @@ JSON
 - **平台顺序**：只执行计划 `platforms` 中选中的平台，按固定顺序 BOSS（先推荐页，再搜索页）→ 猎聘 → 智联 → 51job 串行执行；未选平台不调用，选中平台缺少 CLI 时跳过并注明。
 - **搜索间隔 3–4 秒**，避免空结果；翻页调用之间同样间隔。
 - **硬门槛只交给平台筛选器**（城市、学历、经验、年龄线、薪资；岗位档案明确写死才传），按下文「3. 平台筛选器固定配置」执行；**过滤已看/已沟通是固定必带项**；本表已固化参数，不得临场省略或改写法。每次带关键词搜索、每次翻页都显式带齐筛选参数。
-- **每轮每岗详情最多打开 5 份**（跨平台合计）；卡片明显不符合不打开详情。
+- **详情按需打开，不设数量上限**（跨平台合计）；卡片明显不符合不打开详情。
 - **对外动作（初筛合格后自动执行，无需逐条确认）**：
   - BOSS 推荐页：筛合格后只自动打招呼、不收藏 —— `boss greet <姓名> --job "<BOSS岗位名>"`（在当前已加载的推荐列表快照内定位，快照过期按流程重新加载）；以会话出现沟通记录为成功。
   - BOSS 搜索页：只自动 `boss favorite` 收藏，不打招呼。
@@ -96,7 +96,7 @@ JSON
 | 入口 | 固定命令模板 | 岗位 | 城市 | 已看/已沟通 | 不传 |
 |---|---|---|---|---|---|
 | BOSS 推荐页 | `boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] --hide-viewed-14d` | 位置参数必带，用 `BOSS岗位名`（没有则用 CONTEXT 岗位名） | 无 `--city`；读回后按 `workCity` 卡片层硬筛 | `--hide-viewed-14d`（平台「近期没有看过=近14天没有」+客户端未看过） | 薪资（固定档位无法精确匹配时本地筛）、专业等软条件 |
-| BOSS 搜索页 | `boss search "<关键词>" --job "<BOSS岗位名>" --city "<workCity>" [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] --hide-viewed-14d --page <N> --json` | `--job` 必带，禁止省略（省了会切不限职位） | `--city` 必带；仅 `workCity` 为 `不限/全国` 才省 | `--hide-viewed-14d`（平台过滤近14天查看） | 薪资、院校、专业、行业、公司等软条件 |
+| BOSS 搜索页 | `boss search "<关键词>" --job "<BOSS岗位名>" --city "<workCity>" [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--salary "<filters.salary>"] --hide-viewed-14d --page <N> --json` | `--job` 必带，禁止省略（省了会切不限职位） | `--city` 必带；仅 `workCity` 为 `不限/全国` 才省 | `--hide-viewed-14d`（平台过滤近14天查看） | 院校、专业、行业、公司等软条件 |
 | 猎聘搜索页 | `liepin search "<关键词>" --city "<workCity>" [--degree "<filters.degree>"] [--experience "<filters.experience>"] [--age "<filters.age>"] [--salary "<filters.salary>"] --hide-viewed --hide-communicated team --page <N> --json` | 搜索没有岗位筛选参数，不传 | `--city` 必带（按现居住地过滤）；仅 `不限/全国` 才省 | `--hide-viewed --hide-communicated team` | 活跃度、行业、公司等软条件（活跃度无平台参数） |
 | 智联搜索页 | `zhaopin search "<关键词>" --job "<智联岗位名>" --city "<workCity>" [--edu "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] --active "<filters.active 或 近3天>" --hide-communicated --json` | `--job` 必带，禁止省略（智联不允许“不限职位”） | `--city` 必带；CLI 按**期望城市本地筛选**；仅 `不限/全国` 才省；必须写具体城市 | `--hide-communicated`（页面「未聊过」，过滤已聊；无已看参数） | 薪资、行业等软条件；不存在的 flag |
 | 智联翻页 | `zhaopin next --city "<workCity>" --hide-communicated --json` | 沿用上一页岗位和平台筛选，不重设 | 每页都传 `--city`，CLI 每页重新做期望城市过滤 | `--hide-communicated` 只校验「未聊过」仍勾选；未勾选则停 | 不传已看/已聊假参数 |
@@ -115,7 +115,7 @@ JSON
 
 **筛选值由各平台 CLI 统一归一化**：Agent 直接把确认计划 `roles[].filters` 的原值传给平台 CLI（`--degree`/`--exp`/`--age`/`--active`/`--edu`/`--experience`/`--salary` 等），不要手工为平台改写计划值。智联会自动把 `3年及以上` 转 `--exp-custom "3-不限"`、`40岁及以下` 转 `--age-custom "不限,40"`、`30天内活跃` 转 `近1个月`；猎聘/51job 自动映射固定档位，无法精确表达的开放/自定义区间自动跳过并在 stderr/meta 提示本地硬筛，不猜近似；无法识别的值报错并列出平台可选值。**智联搜索必须按计划 `filters` 配置全部支持的硬条件**：学历（`--edu`）、经验（`--exp`）、年龄（`--age`）、活跃度（`--active`），并固定附加过滤已聊（`--hide-communicated`，页面「未聊过」）；`--job`、`--city` 仍为必带搜索条件。薪资无筛选参数，转本地硬筛。
 
-**BOSS 推荐页同样必须按确认计划 `filters` 的硬条件配置平台筛选器**：传 `--degree "<filters.degree>"`、`--exp "<filters.experience>"`、`--age "<filters.age>"`、`--active "<filters.active>"` 和固定 `--hide-viewed-14d`（只传非空项）。CLI 会打开推荐页「筛选」面板、清除旧筛选、设置后点击确定；支持映射：`本科及以上` → 本科+硕士+博士，`3年及以上` → 3-5年+5-10年+10年以上，`40岁及以下` → 年龄滑块 16-40，`近30日活跃` → 本月活跃。薪资本地筛；不得只传 `--hide-viewed-14d` 漏配学历/经验/年龄/活跃度。
+**BOSS 推荐页同样必须按确认计划 `filters` 的硬条件配置平台筛选器**：传 `--degree "<filters.degree>"`、`--exp "<filters.experience>"`、`--age "<filters.age>"`、`--active "<filters.active>"` 和固定 `--hide-viewed-14d`（只传非空项）。CLI 会打开推荐页「筛选」面板、清除旧筛选、设置后点击确定；支持映射：`本科及以上` → 本科+硕士+博士，`3年及以上` → 3-5年+5-10年+10年以上，`40岁及以下` → 年龄滑块 16-40，`近30日活跃` → 本月活跃。推荐页薪资只有固定档位（3K以下 / 3-5K / 5-10K / 10-20K / 20-50K / 50K以上），计划写法（如 22-30K）无法精确对应 → 不传 `--salary`，本地筛；不得只传 `--hide-viewed-14d` 漏配学历/经验/年龄/活跃度。
 
 | 岗位档案写死项 | BOSS 搜索 | 猎聘搜索 | 智联搜索 | 51job 搜索 |
 |---|---|---|---|---|
@@ -130,10 +130,10 @@ JSON
 | `经验要求：3-8年` 这类自定义区间 | 原值 `--exp`（CLI→`--exp-range "3-8"`） | 原值 `--experience`（无精确档位，自动跳过并本地筛） | 原值 `--exp`（CLI→`--exp-custom "3-8"`） | 原值 `--exp`（无精确档位，自动跳过并本地筛） |
 | `年龄要求：20-35` | 原值 `--age`（CLI→`--age-range "20-35"`） | 原值 `--age`（CLI→`20,35`） | 原值 `--age`（CLI→`--age-custom "20,35"`） | 原值 `--age`（无精确档位，自动跳过并本地筛） |
 | `年龄要求：40岁及以下` | 原值 `--age`（CLI→`--age-range "16-40"`） | 原值 `--age`（CLI→`16,40`） | 原值 `--age`（CLI→`--age-custom "不限,40"`） | 原值 `--age`（无精确档位，自动跳过并本地筛） |
-| `薪资要求：30-50K`（命中猎聘固定档） | 无筛选参数，本地筛 | 原值 `--salary`（命中固定档才生效） | 无筛选参数，本地筛 | 无精确档位，本地筛（官方 `--salary` 只认页面枚举） |
+| `薪资要求：30-50K` | 原值 `--salary`（CLI 映射到页面「薪资区间」双列下拉，如 22-30K → 22K-30K） | 原值 `--salary`（命中固定档才生效） | 无筛选参数，本地筛 | 无精确档位，本地筛（官方 `--salary` 只认页面枚举） |
 | `filters.active`（仅本次计划覆盖） | 原值 `--active`（`30天内活跃`→近一个月活跃；为空不传） | 无活跃天数参数，不传，本地筛/记录 | 原值 `--active`（或空时默认近3天；`30天内活跃`→近1个月） | 原值 `--active`（`30天内活跃`→近1个月；为空不传） |
 
-**各平台搜索 CLI 都支持计划写法自动归一化**：BOSS 搜索识别学历/经验/年龄/活跃度并转成平台预设或滑块区间（`3年及以上` → `3-10+`、`40岁及以下` → `16-40`、`30天内活跃` → `近一个月活跃`）；智联把开放/非预设区间自动转自定义区间（`3年及以上` → `--exp-custom "3-不限"`、`40岁及以下` → `--age-custom "不限,40"`、`3-8年` → `--exp-custom "3-8"`）；猎聘自动把学历计划写法转平台学历、把 `20-35`/`40岁及以下` 转年龄区间；51job 自动把学历/经验/年龄/活跃度计划写法转官方枚举。Agent 直接传计划 `filters` 原值即可，不必手工翻译成区间（仍兼容显式 `--exp-range`/`--age-range`/`--exp-custom`/`--age-custom` 高级用法）。
+**各平台搜索 CLI 都支持计划写法自动归一化**：BOSS 搜索识别学历/经验/年龄/活跃度/薪资并转成平台预设、滑块区间或薪资区间（`3年及以上` → `3-10+`、`40岁及以下` → `16-40`、`30天内活跃` → `近一个月活跃`、`22-30K` → 薪资区间 22K-30K）；智联把开放/非预设区间自动转自定义区间（`3年及以上` → `--exp-custom "3-不限"`、`40岁及以下` → `--age-custom "不限,40"`、`3-8年` → `--exp-custom "3-8"`）；猎聘自动把学历计划写法转平台学历、把 `20-35`/`40岁及以下` 转年龄区间；51job 自动把学历/经验/年龄/活跃度计划写法转官方枚举。Agent 直接传计划 `filters` 原值即可，不必手工翻译成区间（仍兼容显式 `--exp-range`/`--age-range`/`--exp-custom`/`--age-custom` 高级用法）。
 
 - **无法精确表达时的处理**：智联的开放区间总有自定义区间可用，必须传；猎聘/51job 只有固定档位，如果计划值无法精确表达（如 `3年及以上`、`3-8年`、`40岁及以下`），CLI 会自动不传该平台参数并输出提示（猎聘 `meta.ignored`），由本地硬筛并在日志/摘要写明；不要传近似档位。无法识别的值由 CLI 报错并列出可选值，不猜近似。
 
@@ -141,7 +141,7 @@ JSON
 ### 3.3 固定降级规则
 
 1. 计划 `filters` 没写学历/经验/年龄/薪资/活跃度 → 该参数不传；不要因为“可能更准”临时补。计划里显式覆盖的值必须生效，不能退回岗位档案默认值。
-2. 平台没有对应筛选能力（BOSS 无薪资筛选、猎聘无活跃天数筛选、智联无已看/薪资筛选（学历/经验/年龄/活跃度/过滤已聊均支持，开放区间用自定义区间）、51job 无已看/已聊筛选、51job/猎聘无法精确对应的自定义区间/档位）→ 不编造参数、不报错退出整轮；继续用卡片可见字段和详情硬筛，无法确认就判 `pending` 并在日志/摘要写明。
+2. 平台没有对应筛选能力（猎聘无活跃天数筛选、智联无已看/薪资筛选（学历/经验/年龄/活跃度/过滤已聊均支持，开放区间用自定义区间）、51job 无已看/已聊筛选、51job/猎聘无法精确对应的自定义区间/档位）→ 不编造参数、不报错退出整轮；继续用卡片可见字段和详情硬筛，无法确认就判 `pending` 并在日志/摘要写明。
 3. 计划/岗位档案写的是平台枚举不支持的写法（如自定义区间遇到猎聘固定档，或 `active` 文案不在 BOSS / 智联 / 51job 下拉里）→ 平台参数不传，转本地核对/记录；如果是本次必改的 `active` 覆盖，CLI 报错列出可选值后停下把可选值给用户确认，不猜近似值。
 4. 某平台城市联想不接受计划里的写法（如省级「广东」）→ 只停止该平台本轮，把可选城市/选项给用户，让用户改为具体城市或拆分多城市搜索；其他平台仍用同一个 `filters.city` 继续或重试，不得静默退回全国或默认值。
 5. 平台/入口无城市参数（BOSS 推荐页）→ 读回后按 `roles[].filters.city` 强制筛卡片；无法确认城市判 `pending`。
@@ -164,12 +164,13 @@ boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<fi
 ### BOSS 搜索页
 
 ```bash
-boss search "<关键词>" --job "<BOSS岗位名>" --city "<工作城市>" [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] --hide-viewed-14d --page 1 --json
+boss search "<关键词>" --job "<BOSS岗位名>" --city "<工作城市>" [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--salary "<filters.salary>"] --hide-viewed-14d --page 1 --json
 # 继续 --page 2 ... 至少到第 5 页；每页都带相同参数，输出后做去重合并
 ```
 
 - `--job` 和 `--city` 是必带项，不省略；计划 `filters.city` 为 `不限/全国` 时才省 `--city`。
 - `--degree` / `--exp` / `--age` / `--active` 直接传计划 `roles[].filters` 的生效值：有值就传，为空不传；CLI 自动识别计划写法（`3年及以上` → `3-10+`、`40岁及以下` → `16-40`、`30天内活跃` → `近一个月活跃`），也可显式传 `--exp-range` / `--age-range`；平台无法识别的写法 CLI 会报错并列出可选值，不猜近似。
+- `--salary` 直接传计划 `filters.salary` 原值（如 `22-30K` → 22K-30K、`20K以上` → 20K-不限、`30K以下` → 不限-30K；平台档位为 1K-50K 逐 K + 60/70/80/90/100/150/200K）；无法识别或不在档位内 CLI 报错并列出可选值，不猜。
 - `--hide-viewed-14d` 对应平台「过滤近14天查看」筛选；页面没有该控件时 CLI 会报错，按失败处理，不静默忽略。
 
 ### 猎聘搜索页
@@ -227,7 +228,7 @@ node tools/filter.mjs --workspace "<workspace>" --days 90 < cards.json
 
 1. 按岗位硬约束看卡片可见字段；
 2. 明显不符：记 `skip_card` 和原因，不打开详情；
-3. 可能符合/信息不足：进入详情，本轮详情总数不超过 5；
+3. 可能符合/信息不足：进入详情（详情数量不设上限）；
 4. 不猜测；无法确认的硬条件判 `pending`，不要判合格。
 
 详情结果分 `qualified / rejected / pending`。打开详情后核对：工作经历、公司、学历性质、时间、排除信号、命脉证据。
