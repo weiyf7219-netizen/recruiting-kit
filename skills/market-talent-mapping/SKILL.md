@@ -46,7 +46,7 @@ node tools/role-context.mjs --workspace "<workspace>" --role "<role_id或岗位�
    - 猎聘：`liepin resume "<resume_id>" --json`
    - BOSS：按 `boss help` 打开在线简历/preview；注意每日查看次数有限。
    - 智联：`zhaopin click --index <序号> --confirm --json`（序号来自同一次 `search/next` 的 `#` 列；不带 `--confirm` 只定位不点；可能消耗查看额度，不重复点同一人）。
-   - 前程：`51job inspect --index <序号> --json`（搜索池专用，只读不耗点数；也可 `51job inspect --name "<姓名>" --job "<关键词>" --json`；不要用 `talent-detail` 查搜索池，**绝不传 `--hi`**，`--hi` 是打招呼并消耗点数）。
+   - 前程：`51job inspect --name "<姓名>" --job "<关键词>" --json` 或 `51job inspect --resume-id <简历ID> --json`（搜索池专用，只读不耗点数；官方 0.1.2 的 `--index` 单独使用会报错，且姓名+`--index` 同时传时不校验姓名，暂不使用 `--index`；不要用 `talent-detail` 查搜索池，**绝不传 `--hi`**，`--hi` 是打招呼并消耗点数）。
 3. 重点核对：真实在职公司、最近两段经历时长、方向是否对口、命脉技能证据、排除信号。公司名气只作线索，履历正文才是依据。
 4. 查重：用 `node tools/ledger.mjs lookup --workspace "<workspace>" --name "<姓名>" --role "<role_id>"` 看是否已在台账，标注「已存在/新候选」。
 

@@ -8,8 +8,8 @@ function parsePayload(text) {
   } catch {
     throw appError('INPUT_INVALID', 'stdin 必须是 JSON');
   }
-  const cards = Array.isArray(value) ? value : value?.cards;
-  if (!Array.isArray(cards)) throw appError('INPUT_INVALID', '输入必须是卡片数组，或包含 cards 数组的对象');
+  const cards = Array.isArray(value) ? value : (value?.cards ?? value?.hits);
+  if (!Array.isArray(cards)) throw appError('INPUT_INVALID', '输入必须是卡片数组，或包含 cards/hits 数组的对象');
   return cards;
 }
 

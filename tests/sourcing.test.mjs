@@ -136,3 +136,21 @@ test('seen: filter and record use data/seen.csv and dedupe strong + weak identit
   assert.equal(result.json.new_count, 0);
   assert.equal(result.json.filtered_count, 1);
 });
+
+test('seen: filter accepts job51 search payload ({hits}) with strong identity', async t => {
+  const ws = await makeWorkspace(t, 'seen-hits');
+  await addRole(ws, { id: 'ROLE-02', name: '审计岗', slug: 'audit' });
+  const payload = {
+    platform: '51job',
+    count: 1,
+    hits: [
+      { platform: '51job', platformCandidateId: '403140622', resumeId: '403140622', name: '盘女士', job: '审计经理', company: '某公司' }
+    ]
+  };
+  const result = runTool(ws, 'filter.mjs', ['--workspace', ws, '--now', '2026-12-17T00:00:00Z'], JSON.stringify(payload));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.json.input_count, 1);
+  assert.equal(result.json.new_count, 1);
+  assert.equal(result.json.cards[0].seen_key, '51job:403140622');
+  assert.equal(result.json.cards[0].id_quality, 'strong');
+});
