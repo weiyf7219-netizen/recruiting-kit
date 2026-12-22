@@ -98,8 +98,8 @@ JSON
 | BOSS 推荐页 | `boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] --hide-viewed-14d` | 位置参数必带，用 `BOSS岗位名`（没有则用 CONTEXT 岗位名） | 无 `--city`；读回后按 `workCity` 卡片层硬筛 | `--hide-viewed-14d`（平台「近期没有看过=近14天没有」+客户端未看过） | 薪资需恰好为固定档位才传（3K以下/3-5K/5-10K/10-20K/20-50K/50K以上，否则本地筛）、专业等软条件 |
 | BOSS 搜索页 | `boss search "<关键词>" --job "<BOSS岗位名>" --city "<workCity>" [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] [--salary "<filters.salary>"] --hide-viewed-14d --page <N> --json` | `--job` 必带，禁止省略（省了会切不限职位） | `--city` 必带；仅 `workCity` 为 `不限/全国` 才省 | `--hide-viewed-14d`（平台过滤近14天查看） | 院校、专业、行业、公司等软条件 |
 | 猎聘搜索页 | `liepin search "<关键词>" --city "<workCity>" [--degree "<filters.degree>"] [--experience "<filters.experience>"] [--age "<filters.age>"] [--salary "<filters.salary>"] --hide-viewed --hide-communicated team --page <N> --json` | 搜索没有岗位筛选参数，不传 | `--city` 必带（按现居住地过滤）；仅 `不限/全国` 才省 | `--hide-viewed --hide-communicated team` | 活跃度、行业、公司等软条件（活跃度无平台参数） |
-| 智联搜索页 | `zhaopin search "<关键词>" --job "<智联岗位名>" --city "<workCity>" [--edu "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] --active "<filters.active 或 近3天>" --hide-communicated --json` | `--job` 必带，禁止省略（智联不允许“不限职位”） | `--city` 必带；CLI 按**期望城市本地筛选**；仅 `不限/全国` 才省；必须写具体城市 | `--hide-communicated`（页面「未聊过」，过滤已聊；无已看参数） | 薪资、行业等软条件；不存在的 flag |
-| 智联翻页 | `zhaopin next --city "<workCity>" --hide-communicated --json` | 沿用上一页岗位和平台筛选，不重设 | 每页都传 `--city`，CLI 每页重新做期望城市过滤 | `--hide-communicated` 只校验「未聊过」仍勾选；未勾选则停 | 不传已看/已聊假参数 |
+| 智联搜索页 | `zhaopin search "<关键词>" --job "<智联岗位名>" --city "<workCity>" [--edu "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] --active "<filters.active 或 近3天>" --hide-communicated --json` | `--job` 工作流必带（岗位档案优先）；CLI 现在省略=不限职位，仅明确需要不限职位时省略 | `--city` 平台**期望工作地**筛选（非本地筛选），支持省/市/区、最多10项可逗号多选；仅 `不限/全国` 才省 | `--hide-communicated`（页面「未聊过」）；另有 `--hide-viewed` 等新参数可显式传 | 薪资/行业/职位/语言/院校/状态/性别等可按计划传平台参数（如 `--salary` 离散档位）；不存在的 flag |
+| 智联翻页 | `zhaopin next --city "<workCity>" --hide-communicated --json` | 沿用上一页岗位和平台筛选，不重设 | 每页都传 `--city`；CLI 按传入城市重设平台期望工作地（不传则沿用当前平台条件） | `--hide-communicated` 只校验「未聊过」仍勾选；未勾选则停 | 不传已看/已聊假参数 |
 | 51job 搜索页 | `job51 search "<关键词>" --city "<workCity>" [--edu "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] --page <N> --json` | 固定用关键词搜索；如需锁定已发布职位才加 `--position`（与关键词互斥，且会注入职位默认城市/学历，显式 `--city` 可覆盖） | `--city` 是**期望工作地**，**必带**；仅 `不限/全国` 才省；支持逗号多城市，如 `广州,深圳` | 官方 51job-cli 无已看/已聊参数，靠 `seen.csv` | 不存在的 flag；无法精确映射字段本地筛 |
 
 - **统一筛选配置**：执行任何平台都只看 `roles[].filters`，平台能力差异只体现在“哪些字段能传给该平台”（见 3.2/3.3），不按平台配置不同城市/活跃度。本轮跑哪些平台由计划顶层 `platforms` 决定；`platforms` 不是筛选字段，不能写进 `filters`。
@@ -113,13 +113,13 @@ JSON
 
 只传确认计划 `roles[].filters` 里当前平台支持且非空的项；`filters` 默认值来自岗位档案硬约束，用户本次覆盖的以覆盖值为准；没写或平台不支持就一律不传，不能执行中途临时加软条件。岗位档案模板推荐写 `- 工作城市：深圳`、`- BOSS岗位名：...`、`- 智联岗位名：...`、`- 51job岗位名：...`（可选）、`- 学历要求：...`、`- 经验要求：...`、`- 年龄要求：...`、`- 性别要求：...`、`- 薪资带宽：...`；若写明，按下表翻译：
 
-**筛选值由各平台 CLI 统一归一化**：Agent 直接把确认计划 `roles[].filters` 的原值传给平台 CLI（`--degree`/`--exp`/`--age`/`--active`/`--edu`/`--experience`/`--salary` 等），不要手工为平台改写计划值。智联会自动把 `3年及以上` 转 `--exp-custom "3-不限"`、`40岁及以下` 转 `--age-custom "不限,40"`、`30天内活跃` 转 `近1个月`；猎聘/51job 自动映射固定档位，无法精确表达的开放/自定义区间自动跳过并在 stderr/meta 提示本地硬筛，不猜近似；无法识别的值报错并列出平台可选值。**智联搜索必须按计划 `filters` 配置全部支持的硬条件**：学历（`--edu`）、经验（`--exp`）、年龄（`--age`）、活跃度（`--active`），并固定附加过滤已聊（`--hide-communicated`，页面「未聊过」）；`--job`、`--city` 仍为必带搜索条件。薪资无筛选参数，转本地硬筛。
+**筛选值由各平台 CLI 统一归一化**：Agent 直接把确认计划 `roles[].filters` 的原值传给平台 CLI（`--degree`/`--exp`/`--age`/`--active`/`--edu`/`--experience`/`--salary` 等），不要手工为平台改写计划值。智联会自动把 `3年及以上` 转 `--exp-custom "3-不限"`、`40岁及以下` 转 `--age-custom "不限,40"`、`30天内活跃` 转 `近1个月`；猎聘/51job 自动映射固定档位，无法精确表达的开放/自定义区间自动跳过并在 stderr/meta 提示本地硬筛，不猜近似；无法识别的值报错并列出平台可选值。**智联搜索必须按计划 `filters` 配置全部支持的硬条件**：学历（`--edu`）、经验（`--exp`）、年龄（`--age`）、活跃度（`--active`），并固定附加过滤已聊（`--hide-communicated`，页面「未聊过」）；`--job`、`--city` 仍为必带搜索条件。智联 `--salary` 仅支持平台离散档位（如 18K-30K 可精确映射；不匹配会报错列出档位），无法精确表达时转本地硬筛；`--gender`/`--status`/`--job-type`/`--industry`/`--language` 等平台参数可按计划或需要追加。
 
 **BOSS 推荐页同样必须按确认计划 `filters` 的硬条件配置平台筛选器**：传 `--degree "<filters.degree>"`、`--exp "<filters.experience>"`、`--age "<filters.age>"`、`--active "<filters.active>"`、`--gender "<filters.gender>"` 和固定 `--hide-viewed-14d`（只传非空项）。CLI 会打开推荐页「筛选」面板、清除旧筛选、设置后点击确定；支持映射：`本科及以上` → 本科+硕士+博士，`3年及以上` → 3-5年+5-10年+10年以上，`40岁及以下` → 年龄滑块 16-40，`近30日活跃` → 本月活跃，`性别要求：女` → 性别选「女」。推荐页薪资只有固定档位（3K以下 / 3-5K / 5-10K / 10-20K / 20-50K / 50K以上）：`filters.salary` 恰好等于其中一档才传 `--salary "<filters.salary>"`，否则（如 22-30K）不传、本地筛；不得只传 `--hide-viewed-14d` 漏配学历/经验/年龄/活跃度。
 
 | 岗位档案写死项 | BOSS 搜索 | 猎聘搜索 | 智联搜索 | 51job 搜索 |
 |---|---|---|---|---|
-| `工作城市：深圳` | `--city 深圳` | `--city 深圳`（现居地；输出 `want_city` 另看） | `--city 深圳`（期望城市，CLI 本地筛；写具体城市） | `--city 深圳`（期望工作地，必填；支持逗号多城市） |
+| `工作城市：深圳` | `--city 深圳` | `--city 深圳`（现居地；输出 `want_city` 另看） | `--city 深圳`（平台期望工作地；支持省/市/区、逗号多城市） | `--city 深圳`（期望工作地，必填；支持逗号多城市） |
 | `学历要求：本科及以上` | `--degree 本科及以上` | `--degree 本科及以上`（CLI→本科） | `--edu 本科及以上` | `--edu 本科及以上` |
 | `学历要求：硕士及以上` | `--degree 硕士及以上` | `--degree 硕士及以上`（CLI→硕士） | `--edu 硕士及以上` | `--edu 硕士及以上` |
 | `学历要求：博士` | `--degree 博士` | `--degree 博士` | `--edu 博士` | `--edu 博士` |
@@ -196,18 +196,19 @@ zhaopin search "<关键词>" --job "<智联岗位名>" --city "<工作城市>" [
 # 例：计划 filters 为「本科及以上、3年及以上、40岁及以下、30天内活跃」时直接传原值：
 # --edu "本科及以上" --exp "3年及以上" --age "40岁及以下" --active "30天内活跃" --hide-communicated
 # CLI 自动归一化为 --exp-custom "3-不限"、--age-custom "不限,40"、--active "近1个月"
-# 第 2–5 页：zhaopin next --city "<工作城市>" --hide-communicated --json（沿用平台筛选，每页重新做期望城市过滤并校验未聊过仍勾选）
+# 第 2–5 页：zhaopin next --city "<工作城市>" --hide-communicated --json（沿用平台筛选，按传入城市重设平台期望工作地并校验未聊过仍勾选）
+# 可选平台参数：--gender / --status / --salary / --job-type / --current-job-type / --industry / --current-industry / --language / --hide-viewed / --recent-work-related / --no-phone / --sort / --page-size / --pages
 ```
 
-- 智联平台筛选器按确认计划配置全部支持的硬条件：学历 `--edu`、经验 `--exp`、年龄 `--age`、活跃度 `--active`，并固定附加过滤已聊 `--hide-communicated`（勾选页面「未聊过」）；没有已看、薪资筛选参数。**不得只配学历/活跃/过滤已聊而漏掉经验、年龄。**
-- `--job` 和 `--city` 为必带搜索条件（不是平台筛选器）；`--job` 用智联岗位下拉完整名称（岗位档案 `- 智联岗位名` 或 CONTEXT 岗位名），找不到时停下确认，不省略。
-- `--city` 取自计划 `filters.city`，按候选人**期望城市**本地筛选；必须写具体城市（如 深圳），不要用省级「广东」；`不限/全国` 才省。
+- 智联平台筛选器按确认计划配置全部支持的硬条件：学历 `--edu`、经验 `--exp`、年龄 `--age`、活跃度 `--active`，并固定附加过滤已聊 `--hide-communicated`（通过 Vuex 设置「未聊过」并校验请求回显）；平台另有 `--hide-viewed`（未看过）、`--salary`（离散档位）、`--gender`、`--status`、`--job-type`/`--current-job-type`、`--industry`/`--current-industry`、`--language`、`--sort`、`--page`/`--page-size`/`--pages` 等参数，可按需传。**不得只配学历/活跃/过滤已聊而漏掉经验、年龄。**
+- `--job` 和 `--city` 为工作流必带搜索条件；`--job` 用智联岗位下拉完整名称（岗位档案 `- 智联岗位名` 或 CONTEXT 岗位名），找不到时停下确认，不省略（CLI 省略 `--job` 等于平台「不限职位」，仅明确需要不限职位时省略）。
+- `--city` 取自计划 `filters.city`，是平台**期望工作地**筛选（非本地筛选，支持省/市/区、逗号多城市）；优先写具体城市（如 深圳），`不限/全国` 才省。
 - `--edu` 直接传计划 `filters.degree`（CLI 自动把 `本科`/`硕士`/`大专` 转成 `本科及以上` 等平台下拉文案）；计划没写学历就不传，不能临场补；页面找不到对应选项时 CLI 报错并列出页面可选值。
 - `--exp` / `--age` 直接传计划原值：CLI 自动分流预设档位与自定义区间（`3年及以上`→`--exp-custom "3-不限"`、`3-8年`→`--exp-custom "3-8"`、`40岁及以下`→`--age-custom "不限,40"`、`20-35岁`→`--age-custom "20,35"`）；计划有值时必须传，不能以“无精确档位”跳过。仍兼容显式 `--exp-custom`/`--age-custom`（与 `--exp`/`--age` 互斥）。
 - `--active` 为空默认 `近3天`；计划 `filters.active` 非空时直接传原值，CLI 自动归一化（`30天内活跃`→`近1个月`、`今日活跃`→`近1天`、`3天内活跃`→`近3天`、`7天内活跃`→`近1周`）；无法识别的值 CLI 报错并列出页面可选值，不猜近似。
-- `--hide-communicated` 每次 `search` 必带；CLI 会勾选页面「未聊过」并确认生效，找不到或未生效就停止本轮；`next` 带 `--hide-communicated` 只校验该筛选仍保持勾选，不重新点选。
-- 薪资不传给智联，统一用卡片可见字段和详情本地硬筛；无法确认判 `pending`。
-- 每次 `search` 先清空职位回放的旧筛选，再设本次条件；后续 `next` 沿用平台筛选，需每次带 `--city` 重新做本地过滤。
+- `--hide-communicated` 每次 `search` 必带；CLI 通过 Vuex 设置「未聊过」并校验 `/api/talent/search/list` 请求回显，未生效就停止本轮；`next` 带 `--hide-communicated` 只校验该筛选仍保持勾选，不重新点选。
+- 薪资可按平台离散档位传 `--salary`（如 `18K-30K` / `1.8万-3万`，不匹配会报错列出档位）；无法精确匹配时统一用卡片可见字段和详情本地硬筛，无法确认判 `pending`。
+- 每次 `search` 通过 Vuex 完整重建搜索状态并校验请求回显（不再依赖页面残留的期望工作地/旧筛选）；后续 `next` 沿用平台筛选，需每次带 `--city` 重设平台期望工作地。
 
 ### 51job 搜索页（官方 51job-cli + job51 包装）
 
