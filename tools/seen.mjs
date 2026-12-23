@@ -12,7 +12,7 @@ export const SEEN_PATH = 'data/seen.csv';
 export const SEEN_HEADER = ['seen_at', 'role_id', 'platform', 'card_key', 'candidate_id', 'name', 'source_detail', 'verdict', 'reason'];
 export const LEGACY_SEEN_HEADER = SEEN_HEADER.slice(0, 7);
 export const SEEN_VERDICTS = ['card_skip', 'pass_to_detail'];
-export const SKIP_REASONS = ['city', 'degree', 'exp', 'age', 'gender', 'active', 'no_evidence', 'excluded_signal'];
+export const SKIP_REASONS = ['city', 'degree', 'exp', 'age', 'gender', 'active', 'excluded_signal'];
 
 function headerKind(header) {
   if (!Array.isArray(header)) return null;

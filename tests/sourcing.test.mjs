@@ -112,7 +112,7 @@ test('seen: filter and record use data/seen.csv and dedupe strong + weak identit
 
   result = runTool(ws, 'record.mjs', [
     '--workspace', ws, '--role', 'ROLE-01', '--source-detail', 'keyword=Java后端', '--now', '2026-12-17T00:00:00Z'
-  ], JSON.stringify(cards.slice(0, 2).map(card => ({ ...card, verdict: 'card_skip', reason: 'no_evidence' }))));
+  ], JSON.stringify(cards.slice(0, 2).map(card => ({ ...card, verdict: 'card_skip', reason: 'degree' }))));
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.json.added, 2);
   assert.equal(result.json.duplicates, 0);
@@ -160,11 +160,14 @@ test('seen: record rejects cards without verdict or with invalid skip reason, wr
   await addRole(ws, { id: 'ROLE-01', name: '后端工程师', slug: 'backend' });
   const base = { platform: 'boss', platformCandidateId: 'x1', name: '张三', job: '后端', company: 'A' };
 
-  let result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01'], JSON.stringify([{ ...base, verdict: 'card_skip', reason: 'no_evidence' }, { ...base, platformCandidateId: 'x2' }]));
+  let result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01'], JSON.stringify([{ ...base, verdict: 'card_skip', reason: 'degree' }, { ...base, platformCandidateId: 'x2' }]));
   assert.notEqual(result.status, 0);
   assert.match(result.stderr + result.stdout, /verdict/);
 
   result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01'], JSON.stringify([{ ...base, verdict: 'card_skip' }]));
+  assert.notEqual(result.status, 0);
+
+  result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01'], JSON.stringify([{ ...base, verdict: 'card_skip', reason: 'no_evidence' }]));
   assert.notEqual(result.status, 0);
 
   result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01'], JSON.stringify([{ ...base, verdict: 'card_skip', reason: '瞎写' }]));

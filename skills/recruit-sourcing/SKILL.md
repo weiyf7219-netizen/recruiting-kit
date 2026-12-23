@@ -74,7 +74,7 @@ JSON
 - **平台顺序**：只执行计划 `platforms` 中选中的平台，按固定顺序 BOSS（先推荐页，再搜索页）→ 猎聘 → 智联 → 51job 串行执行；未选平台不调用，选中平台缺少 CLI 时跳过并注明。
 - **搜索间隔 3–4 秒**，避免空结果；翻页调用之间同样间隔。
 - **硬门槛只交给平台筛选器**（城市、学历、经验、年龄线、性别；岗位档案明确写死才传；薪资不参与平台筛选），按下文「3. 平台筛选器固定配置」执行；**过滤已看/已沟通是固定必带项**；本表已固化参数，不得临场省略或改写法。每次带关键词搜索、每次翻页都显式带齐筛选参数。
-- **详情按需打开，不设数量上限**（跨平台合计）；卡片明显不符合不打开详情。卡片层每张卡都必须给出结论：`card_skip` + 原因码（`city`/`degree`/`exp`/`age`/`gender`/`active`/`no_evidence`/`excluded_signal`）或 `pass_to_detail`；卡片层不设人数上限，分批处理；没做过卡片层结论的卡不得写进 `seen`。
+- **详情按需打开，不设数量上限**（跨平台合计）；卡片明显不符合不打开详情。卡片层每张卡都必须给出结论：`card_skip` + 原因码（`city`/`degree`/`exp`/`age`/`gender`/`active`/`excluded_signal`）或 `pass_to_detail`；卡片层不设人数上限，分批处理；没做过卡片层结论的卡不得写进 `seen`。**卡片层只淘汰“明确不符合硬门槛或命中排除信号”的卡；硬门槛看不出问题、只是卡片信息不足的一律 `pass_to_detail` 进详情，不得按“高信号”排序或截短名单，命脉证据只在详情阶段判断。**
 - **对外动作（授权见 `CONTEXT.md` 第六节；初筛合格后自动执行，无需逐条确认；以下只写执行命令与成功判定）**：
   - BOSS 推荐页：筛合格后只自动打招呼、不收藏 —— `boss greet <姓名> --job "<BOSS岗位名>"`（在当前已加载的推荐列表快照内定位，快照过期按流程重新加载）；以会话出现沟通记录为成功。
   - BOSS 搜索页：只自动 `boss favorite` 收藏，不打招呼。搜索页读详情统一用 `boss preview <姓名或 --index> --keep-open`（预览后详情弹层保持打开并记录详情标记）；初筛合格后直接 `boss favorite <姓名或 --index>`（复用已打开的详情弹层完成收藏并关层，不再依赖搜索快照，避免查看后被 `--hide-viewed-14d` 过滤导致找不到人）；初筛不合格/放弃则 `boss preview --close` 关层（下一条 search / preview / favorite 也会先关净弹层）。未带 `--keep-open` 的预览仍按原快照流程。
@@ -263,7 +263,7 @@ node tools/ledger.mjs upsert --workspace "<workspace>" --role "<role_id>" --name
 node tools/record.mjs --workspace "<workspace>" --role "<role_id>" --source-detail "keyword=<关键词>" < evaluated-cards.json
 ```
 
-   - 写入的每张卡必须带 `verdict`（`card_skip` 或 `pass_to_detail`）；`card_skip` 必须带 `reason`，取值只能是固定原因码 `city`/`degree`/`exp`/`age`/`gender`/`active`/`no_evidence`/`excluded_signal`。缺任何一条，脚本整批拒绝、一条不写；不得把没看过卡片的候选人写进 `seen`。
+   - 写入的每张卡必须带 `verdict`（`card_skip` 或 `pass_to_detail`）；`card_skip` 必须带 `reason`，取值只能是固定原因码 `city`/`degree`/`exp`/`age`/`gender`/`active`/`excluded_signal`（仅限“明确不符合”，信息不足不得用 `card_skip`）。缺任何一条，脚本整批拒绝、一条不写；不得把没看过卡片的候选人写进 `seen`。
    - 本轮读到的全部新卡都要在这里有结论，张数要对平（读取的新卡数 = 写入 seen 的张数，或已在 seen 中的重复数）。
    - BOSS 推荐页的卡片 `source_detail` 用 `recommend`。
 
