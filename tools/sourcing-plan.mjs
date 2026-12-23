@@ -26,7 +26,7 @@ import { analyzeRoleCandidates } from './sourcing-queue.mjs';
 
 const MAX_ROLES = 5;
 const MAX_KEYWORDS_PER_ROLE = 3;
-const FILTER_KEYS = ['city', 'degree', 'experience', 'age', 'gender', 'salary', 'active'];
+const FILTER_KEYS = ['city', 'degree', 'experience', 'age', 'gender', 'active'];
 const DEFAULT_PLATFORMS = ['boss', 'liepin', 'zhaopin', '51job'];
 const PLATFORM_OPTIONS = [
   { id: 'boss', label: 'BOSS' },

@@ -102,7 +102,7 @@ test('sourcing-plan confirm: allows per-run filter overrides without changing ro
     roles: [{
       roleId: 'ROLE-A',
       keywords: ['Java后端'],
-      filters: { city: '广州', active: '近30日活跃', degree: '本科及以上', gender: '女', salary: '30-50K' }
+      filters: { city: '广州', active: '近30日活跃', degree: '本科及以上', gender: '女' }
     }]
   };
   const result = runTool(ws, 'sourcing-plan.mjs', ['confirm', '--workspace', ws], JSON.stringify(payload));
@@ -115,7 +115,6 @@ test('sourcing-plan confirm: allows per-run filter overrides without changing ro
     experience: null,
     age: null,
     gender: '女',
-    salary: '30-50K',
     active: '近30日活跃'
   });
   const saved = JSON.parse(await readFile(path.join(ws, result.json.planPath), 'utf8'));

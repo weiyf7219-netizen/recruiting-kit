@@ -41,7 +41,7 @@ node tools/role-context.mjs --workspace "<workspace>" --role "<role_id或岗位�
 
 ## 3. 筛选与深挖
 
-1. 先按 `hardConstraints` 过滤明显不符（城市、学历、年限、薪资等）。
+1. 先按 `hardConstraints` 过滤明显不符（城市、学历、年限等；薪资仅作参考，不作硬筛）。
 2. 对目标公司命中且初步符合的人，读详情/简历深挖 **5–8 人**（不够就按实际数量）：
    - 猎聘：`liepin resume "<resume_id>" --json`
    - BOSS：按 `boss help` 打开在线简历/preview；注意每日查看次数有限。

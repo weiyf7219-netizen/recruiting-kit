@@ -258,7 +258,6 @@ export function parseHardFilters(markdown) {
     experience: null,
     age: null,
     gender: null,
-    salary: null,
     active: null
   };
   if (!section) return filters;
@@ -267,7 +266,6 @@ export function parseHardFilters(markdown) {
     experience: ['经验要求', '经验'],
     age: ['年龄要求', '年龄'],
     gender: ['性别要求', '性别'],
-    salary: ['薪资带宽', '薪资要求', '薪资'],
     active: ['活跃度要求', '活跃度']
   };
   for (const line of section.split(/\r?\n/)) {
