@@ -15,16 +15,22 @@ test('sync-workspace: reports drift and --apply restores kit copies without dele
   await writeFile(skillPath, `${original}\n本地改动\n`, 'utf8');
   const extraPath = path.join(ws, 'skills', 'local-only.md');
   await writeFile(extraPath, 'keep me', 'utf8');
+  const agentsPath = path.join(ws, 'AGENTS.md');
+  const originalAgents = await readFile(agentsPath, 'utf8');
+  await writeFile(agentsPath, `${originalAgents}
+本地改动
+`, 'utf8');
 
   const drift = runTool(ws, 'sync-workspace.mjs', ['--workspace', ws, '--source', KIT_ROOT]);
   assert.equal(drift.status, 0, drift.stderr);
   assert.equal(drift.json.drift, true);
-  assert.deepEqual(drift.json.changed, ['skills/recruit-sourcing/SKILL.md']);
+  assert.deepEqual(drift.json.changed, ['skills/recruit-sourcing/SKILL.md', 'AGENTS.md']);
   assert.deepEqual(drift.json.extra, ['skills/local-only.md']);
 
   const applied = runTool(ws, 'sync-workspace.mjs', ['--workspace', ws, '--source', KIT_ROOT, '--apply']);
   assert.equal(applied.status, 0, applied.stderr);
-  assert.deepEqual(applied.json.copied, ['skills/recruit-sourcing/SKILL.md']);
+  assert.deepEqual(applied.json.copied, ['skills/recruit-sourcing/SKILL.md', 'AGENTS.md']);
   assert.equal(await readFile(skillPath, 'utf8'), original);
+  assert.equal(await readFile(agentsPath, 'utf8'), originalAgents);
   assert.equal(await readFile(extraPath, 'utf8'), 'keep me');
 });

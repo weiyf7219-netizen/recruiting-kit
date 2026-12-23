@@ -5,6 +5,7 @@ import { appError, assertKnownFlags, failJson, isMain, outputJson, parseArgs, re
 
 const KIT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SYNC_DIRS = ['skills', 'tools'];
+const TEMPLATE_FILES = ['AGENTS.md', 'roles/_role-template.md', 'roles/_sourcing-log-template.md'];
 
 async function pathKind(fullPath) {
   try {
@@ -86,6 +87,28 @@ export async function syncWorkspace({ workspace, source = KIT_ROOT, apply = fals
     const wsFiles = await listFiles(wsDir);
     for (const rel of wsFiles) {
       if (!kitSet.has(rel)) extra.push(`${dirName}/${rel}`);
+    }
+  }
+
+  for (const rel of TEMPLATE_FILES) {
+    const src = path.join(kitRoot, 'templates', 'workspace', rel);
+    const dest = path.join(root, rel);
+    const destKind = await pathKind(dest);
+    if (destKind === null) {
+      missing.push(rel);
+      if (apply) {
+        await mkdir(path.dirname(dest), { recursive: true });
+        await copyFile(src, dest);
+        copied.push(rel);
+      }
+      continue;
+    }
+    if (destKind !== 'file' || !(await sameContent(src, dest))) {
+      changed.push(rel);
+      if (apply) {
+        await copyFile(src, dest);
+        copied.push(rel);
+      }
     }
   }
 

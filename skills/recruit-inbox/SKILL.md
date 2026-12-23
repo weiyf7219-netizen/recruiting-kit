@@ -52,7 +52,7 @@ node tools/ledger.mjs upsert --workspace "<workspace>" --role "<role_id或岗位
 
 7. **BOSS 蓝领自动约面（可选子流程）**：平台是 BOSS 且 `write_auth.boss.interview_invite: true`、`roles/boss-invite-policy.yaml` 的 `enabled: true`、岗位唯一命中 policy 白名单/别名 → 按 `references/boss-auto-invite.md` 执行（含上下文防重复、doctor、dry-run/confirm、台账记录），不执行第 8 步的通用 BOSS 发话术动作；否则按普通收件流程处理。
 
-8. **初筛通过后的自动动作（无需用户确认，按平台规则直接执行）**：
+8. **初筛通过后的自动动作（授权见 `CONTEXT.md` 第六节，无需用户确认；下表只写执行命令与成功判定）**：
 
    | 平台 | 条件 | 自动动作 |
    |---|---|---|
@@ -64,7 +64,7 @@ node tools/ledger.mjs upsert --workspace "<workspace>" --role "<role_id或岗位
    | 智联 | 初筛通过 | 先 `zhaopin im open --name "<姓名>"`，再 `zhaopin resume --out <path>.pdf --name "<姓名>"` 下载简历 → 推送北森 |
 
    - **推送北森**：用工作区配置，命令模板 `node "<套件根>/clis/recruiting-cli/beisen/bin/beisen.mjs" --config "<workspace>/config/beisen.json" <子命令> ...`。`--job` 传岗位档案「北森岗位名」里的**编码**（如 `10306`）；`--channel` 按来源平台：BOSS→`BOSS直聘`、猎聘→`猎聘网`、智联→`智联招聘`、前程→`前程无忧`。先 `dedup --name "<姓名>" --job "<编码>" --platform-id "<平台>:<ID>" --json` 查重；再 `push --name "<姓名>" --file "<简历文件>" --job "<编码>" --channel "<渠道>" --platform-id "<平台>:<ID>" --confirm --no-poll --json`。岗位档案没有北森编码、找不到职位/渠道或缺凭据 → 记 `待人工核实`，不猜。
-   - 以上动作不需要逐条授权，也不放进「待确认动作清单」；未覆盖的动作仍按 `CONTEXT.md` 第六节处理。
+   - 本表只写执行细节；授权以 `CONTEXT.md` 第六节为准，未覆盖动作按该节处理，不放进「待确认动作清单」。
 
 9. 自动动作后的记录：
    - 发话术 / 索要简历 / 邀投递成功（平台确认成功）→ 台账改 `已打招呼`。

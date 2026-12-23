@@ -46,7 +46,7 @@ recruiting-kit/
 │   └── market-talent-mapping/   # 按目标公司定向挖人（轻量）
 ├── tools/
 │   ├── init-workspace.mjs       # 创建工作区（复制模板/skills/tools）
-│   ├── sync-workspace.mjs       # 检查/同步 kit 与工作区的 skills、tools 差异
+│   ├── sync-workspace.mjs       # 检查/同步 kit 与工作区的 skills、tools 及模板文件差异
 │   ├── roles.mjs                # 岗位表读取/新增/改状态/校验
 │   ├── role-context.mjs         # 取单个岗位的紧凑上下文
 │   ├── sourcing-plan.mjs        # 寻源前计划草案/确认/保存
@@ -163,6 +163,13 @@ node tools/roles.mjs validate --workspace .
 node tools/sourcing-plan.mjs draft --workspace .
 ```
 
+工作区的 `skills/`、`tools/` 以及 `AGENTS.md`、`roles/_role-template.md`、`roles/_sourcing-log-template.md` 是从 kit 复制的副本（`CONTEXT.md` 因含工作区自己的规则与岗位表，不同步）。后续以 kit 为唯一源：改完 kit 后用下面的命令同步（默认只报告差异，加 `--apply` 才覆盖工作区副本；不会删除工作区里多出的文件）：
+
+```bash
+node recruiting-kit/tools/sync-workspace.mjs --workspace "C:/Users/Administrator/Desktop/new/recruiting-suite/workspaces/my-recruiting"
+node recruiting-kit/tools/sync-workspace.mjs --workspace "C:/Users/Administrator/Desktop/new/recruiting-suite/workspaces/my-recruiting" --apply
+```
+
 ### 6. 不要提交到 Git 的内容
 
 - `recruiting-suite/workspaces/` 里的真实工作区（`CONTEXT.md`、岗位档案、台账、简历路径、日志）
@@ -198,7 +205,7 @@ node tools/sourcing-plan.mjs draft --workspace .
 - BOSS：`boss-cli`（寻源：推荐页筛合格后自动打招呼、不收藏，搜索页只自动收藏；收件初筛通过且未发过话术时自动发固定话术；蓝领自动约面为默认关闭的可选收件子流程；`recommend` 已支持配置推荐页平台筛选器）
 - 猎聘：`liepin-cli`（收件初筛通过：未发过消息且未投递→自动索要简历，已投递→下载简历推北森；寻源搜索页筛合格后自动打招呼→下载简历→推北森（索要简历也自动）；搜索固定带 `--hide-viewed --hide-communicated team`）
 - 前程：官方 `51job-cli` 提供 13 维筛选和登录态（`--city` 是**期望工作地**，支持逗号多城市如 `广州,深圳`；支持 `--active` 活跃度，0.1.2 没有已看/已聊筛选）；`recruiting-cli/job51` 包装 `job51 search ... --page N` 补充分页，并把计划写法自动归一化为官方枚举；无法精确表达的经验/年龄区间自动跳过并提示本地硬筛；另提供人才沟通收件/附件/邀投递；寻源搜索页筛合格后自动打招呼（官方 `51job greet`）→下载简历→推北森；收件初筛通过：未发过消息且未投递→自动邀投递，已投递→下载简历推北森。
-- 智联：`recruiting-cli/zhaopin`；`search` + `next` 已改为搜索页 Vuex 直控并校验 `/api/talent/search/list` 请求回显，支持平台全部筛选项：期望工作地/现居住地/户口、学历（含自定义）、经验（含无经验/在校应届/毕业年份/自定义）、年龄/自定义、活跃度、性别、求职状态、薪资离散档位、院校、期望/从事职位、期望/从事行业、语言能力、人才类型/照片/简历语言/跳槽频率、未聊过/未看过/近一段工作相关/未获取号码/同事未沟通、排序、高级搜索（职位/公司/学校/专业）以及页码/每页条数/跨页采集；`--job` 省略=不限职位；寻源固定附加 `--hide-communicated`（页面「未聊过」），`--city` 现为平台期望工作地筛选（支持省/市/区、逗号多城市）；默认活跃度 `近3天`；寻源搜索页筛合格后自动打招呼→下载简历→推北森；收件初筛通过→自动下载简历推北森。
+- 智联：`recruiting-cli/zhaopin`；`search` + `next` 已改为搜索页 Vuex 直控并校验 `/api/talent/search/list` 请求回显，支持平台全部筛选项：期望工作地/现居住地/户口、学历（含自定义）、经验（含无经验/在校应届/毕业年份/自定义）、年龄/自定义、活跃度、性别、求职状态、薪资离散档位（CLI 支持，但寻源不传、仅作参考）、院校、期望/从事职位、期望/从事行业、语言能力、人才类型/照片/简历语言/跳槽频率、未聊过/未看过/近一段工作相关/未获取号码/同事未沟通、排序、高级搜索（职位/公司/学校/专业）以及页码/每页条数/跨页采集；`--job` 省略=不限职位；寻源固定附加 `--hide-communicated`（页面「未聊过」），`--city` 现为平台期望工作地筛选（支持省/市/区、逗号多城市）；默认活跃度 `近3天`；寻源搜索页筛合格后自动打招呼→下载简历→推北森；收件初筛通过→自动下载简历推北森。
 - 北森：`recruiting-cli/beisen`（开放平台推送/校验；写操作默认 dry-run，需显式 `--confirm`）
 - 其他平台没有对应 CLI 时跳过并如实说明
 

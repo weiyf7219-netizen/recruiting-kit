@@ -2,13 +2,12 @@
 
 > 进入本工作区先读 [`CONTEXT.md`](CONTEXT.md)。本文件只说明分工、路由和红线。
 > 工作区里的 `skills/` 是流程说明，`tools/` 是确定性脚本；平台操作继续调用本机已有的 `boss`、`liepin`、`51job` / `job51`、`zhaopin` 等 CLI。
-> `skills/` 和 `tools/` 以 `recruiting-kit` 为唯一源：要改它们先改 kit 再同步到工作区，不要只改工作区副本；同步前可先跑 `node <recruiting-kit>/tools/sync-workspace.mjs --workspace .` 看差异（加 `--apply` 才覆盖）。
+> `skills/`、`tools/`、`AGENTS.md`、`roles/_role-template.md`、`roles/_sourcing-log-template.md` 以 `recruiting-kit` 为唯一源：要改先改 kit，再用 `node <recruiting-kit>/tools/sync-workspace.mjs --workspace . --apply` 同步，不要只改工作区副本（先不加 `--apply` 可只看差异）。
 
 ## 红线
 
-- **收件合格自动**：读取、筛选、写本地台账可以直接做；**收件初筛通过后按 `CONTEXT.md` 第六节的平台规则自动执行对外动作（BOSS 未发过话术→发固定话术；猎聘/前程未发过消息且未投递→索要简历/邀投递；猎聘/前程已投递、智联通过→下载简历推北森），不需要用户逐条确认**。其他未覆盖的对外发送动作仍按 `CONTEXT.md` 第六节处理。**例外**：BOSS 蓝领自动约面仅在 `CONTEXT.md` 的 `write_auth.boss.interview_invite: true` 与 `roles/boss-invite-policy.yaml` 的 `enabled: true` 同时成立且岗位命中白名单时，按 `skills/recruit-inbox/references/boss-auto-invite.md` 授权自动执行；默认关闭。
-- **寻源合格自动**：BOSS 推荐页筛合格后自动打招呼（不收藏）；BOSS 搜索页只自动收藏（不打招呼）；猎聘/智联/前程搜索页筛合格后自动打招呼 → 下载简历 → 推北森（有索要简历动作的一并自动）；旧的打招呼限额已取消。其他未覆盖的动作按 `CONTEXT.md` 第六节。
-- **绝不自动在平台点「不合适」**；只在台账标记并写原因，等用户确认。
+- **对外动作授权**：一律以 `CONTEXT.md` 第六节「写操作授权」为唯一事实源（收件/寻源初筛通过后的自动动作、需确认动作、禁止项、BOSS 蓝领自动约面例外均在该节；该例外默认关闭）。本文件不展开平台动作清单；命令与成功判定见对应 skill。
+- **绝不自动在平台点「不合适」**；不发 offer；失败不重试（同 `CONTEXT.md` 第六节「禁止」项）；不合适只在台账标 `初筛不合适` / `已排除` 并写原因，等用户确认。
 - 平台未确认成功、报错、超时、遇到验证码/风控：不重试、不记成功，在台账备注写 `待人工核实：YYYY-MM-DD|动作|原因`。
 - 所有对外平台操作只通过对应 CLI，不用浏览器插件替代；CLI 不可用就停下并报告。
 - 智联、前程等平台如果本机没有对应 CLI，本轮跳过并说明，不伪造结果。
