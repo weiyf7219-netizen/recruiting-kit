@@ -51,7 +51,7 @@ node tools/sourcing-plan.mjs draft --workspace .
 - `roles/<slug>-sourcing-log.md`：逐轮寻源冷日志
 - `roles/boss-invite-policy.yaml`：BOSS 蓝领自动约面策略（默认关闭；仅白名单岗位）
 - `data/ledger.csv`：候选人台账（唯一候选人事实源）
-- `data/seen.csv`：已看过的候选人卡片去重表（脚本读写）
+- `data/seen.csv`：已看过且已有卡片层结论的候选人去重表（脚本读写；每行带 verdict=card_skip/pass_to_detail 和原因码 reason，没有结论的卡不得写入）
 - `runtime/reports/`：每轮摘要、mapping 报告、backups
 - `runtime/plans/`：确认后的寻源计划 JSON（只存本轮实际岗位/关键词/筛选）
 - `docs/CHANGELOG.md`：规则和岗位状态变更的冷日志

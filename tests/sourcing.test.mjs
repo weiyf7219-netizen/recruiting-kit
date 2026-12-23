@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { addRole, makeWorkspace, runTool } from './helpers.mjs';
@@ -112,7 +112,7 @@ test('seen: filter and record use data/seen.csv and dedupe strong + weak identit
 
   result = runTool(ws, 'record.mjs', [
     '--workspace', ws, '--role', 'ROLE-01', '--source-detail', 'keyword=Java后端', '--now', '2026-12-17T00:00:00Z'
-  ], JSON.stringify(cards.slice(0, 2)));
+  ], JSON.stringify(cards.slice(0, 2).map(card => ({ ...card, verdict: 'card_skip', reason: 'no_evidence' }))));
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.json.added, 2);
   assert.equal(result.json.duplicates, 0);
@@ -131,7 +131,7 @@ test('seen: filter and record use data/seen.csv and dedupe strong + weak identit
 
   // 弱ID同人同岗位同公司再次出现时也应被去重
   const again = [{ platform: 'boss', name: '赵六', job: '后端', company: 'D' }];
-  runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01', '--source-detail', 'keyword=Java后端', '--now', '2026-12-17T00:00:00Z'], JSON.stringify(again));
+  runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01', '--source-detail', 'keyword=Java后端', '--now', '2026-12-17T00:00:00Z'], JSON.stringify(again.map(card => ({ ...card, verdict: 'pass_to_detail' }))));
   result = runTool(ws, 'filter.mjs', ['--workspace', ws, '--now', '2026-12-17T00:00:00Z'], JSON.stringify(again));
   assert.equal(result.json.new_count, 0);
   assert.equal(result.json.filtered_count, 1);
@@ -153,4 +153,53 @@ test('seen: filter accepts job51 search payload ({hits}) with strong identity', 
   assert.equal(result.json.new_count, 1);
   assert.equal(result.json.cards[0].seen_key, '51job:403140622');
   assert.equal(result.json.cards[0].id_quality, 'strong');
+});
+
+test('seen: record rejects cards without verdict or with invalid skip reason, writing nothing', async t => {
+  const ws = await makeWorkspace(t, 'seen-verdict');
+  await addRole(ws, { id: 'ROLE-01', name: '后端工程师', slug: 'backend' });
+  const base = { platform: 'boss', platformCandidateId: 'x1', name: '张三', job: '后端', company: 'A' };
+
+  let result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01'], JSON.stringify([{ ...base, verdict: 'card_skip', reason: 'no_evidence' }, { ...base, platformCandidateId: 'x2' }]));
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr + result.stdout, /verdict/);
+
+  result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01'], JSON.stringify([{ ...base, verdict: 'card_skip' }]));
+  assert.notEqual(result.status, 0);
+
+  result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01'], JSON.stringify([{ ...base, verdict: 'card_skip', reason: '瞎写' }]));
+  assert.notEqual(result.status, 0);
+
+  const untouched = await readFile(path.join(ws, 'data', 'seen.csv'), 'utf8');
+  assert.doesNotMatch(untouched, /张三/);
+  assert.equal(untouched.trim().split(String.fromCharCode(10)).length, 1);
+
+  result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01', '--source-detail', 'recommend', '--now', '2026-12-17T00:00:00Z'], JSON.stringify([{ ...base, verdict: 'pass_to_detail' }]));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.json.added, 1);
+  const lines = (await readFile(path.join(ws, 'data', 'seen.csv'), 'utf8')).trim().split(/\r?\n/);
+  assert.equal(lines[0], 'seen_at,role_id,platform,card_key,candidate_id,name,source_detail,verdict,reason');
+  assert.match(lines[1], /,pass_to_detail,$/);
+});
+
+test('seen: legacy 7-column seen.csv stays readable and is upgraded on write', async t => {
+  const ws = await makeWorkspace(t, 'seen-legacy');
+  await addRole(ws, { id: 'ROLE-01', name: '后端工程师', slug: 'backend' });
+  await mkdir(path.join(ws, 'data'), { recursive: true });
+  await writeFile(path.join(ws, 'data', 'seen.csv'), [
+    'seen_at,role_id,platform,card_key,candidate_id,name,source_detail',
+    '2026-12-16T00:00:00.000Z,ROLE-01,boss,boss:old1,old1,旧人,keyword=Java后端'
+  ].join('\r\n') + '\r\n', 'utf8');
+
+  let result = runTool(ws, 'filter.mjs', ['--workspace', ws, '--now', '2026-12-17T00:00:00Z'], JSON.stringify([{ platform: 'boss', platformCandidateId: 'old1', name: '旧人' }]));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.json.new_count, 0);
+
+  result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01', '--now', '2026-12-17T00:00:00Z'], JSON.stringify([{ platform: 'boss', platformCandidateId: 'new1', name: '新人', verdict: 'card_skip', reason: 'city' }]));
+  assert.equal(result.status, 0, result.stderr);
+  const lines = (await readFile(path.join(ws, 'data', 'seen.csv'), 'utf8')).trim().split(/\r?\n/);
+  assert.equal(lines.length, 3);
+  assert.equal(lines[0], 'seen_at,role_id,platform,card_key,candidate_id,name,source_detail,verdict,reason');
+  assert.match(lines[1], /,旧人,.*,,$/);
+  assert.match(lines[2], /,city$/);
 });
