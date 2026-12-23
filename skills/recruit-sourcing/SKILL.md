@@ -2,7 +2,7 @@
 name: recruit-sourcing
 description: >
   按岗位做主动寻源：开始时先生成寻源计划草案，让用户选择/修改本批岗位（最多 5 个）、每岗关键词（1–3 个）和本轮平台（默认全选），确认后才执行；
-  BOSS 推荐页一次性滚完整个推荐列表（以平台末页为准，不设 300 人上限），搜索页每词每平台至少看 5 页、每岗所有关键词合计去重看 30 个新候选人；
+  BOSS 推荐页一次性滚完整个推荐列表（以平台末页为准，不设 300 人上限），搜索页每词每平台至少看 5 页、每个关键词在每个平台分别去重看 30 个新候选人；
   用 data/seen.csv 去重，筛卡片和详情，合格后按平台自动动作（BOSS 推荐页打招呼、BOSS 搜索页收藏、猎聘/智联/前程搜索页打招呼→下载简历→推北森），
   最后写台账、追加冷日志并回填搜索词卡。
   当用户说"寻源下一批"、"寻源 XX 岗"、"帮我找找 X 岗的人"时使用；按目标公司定向挖人走 market-talent-mapping。
@@ -68,8 +68,8 @@ JSON
 - **本批每岗关键词 = 确认计划里的 `roles[].keywords`**：默认由脚本从岗位搜索词卡按冷日志提取 3 个——优先从未在日志出现过的词，其次最久没用过的词，同时间按词卡顺序；热卡不足 3 个按实际数量。用户确认时可改为 1–3 个。**Agent 不自作主张加词、换词、扩词；人工改词只对本次计划生效，不自动改热卡。**
 - **工作城市强制进入平台筛选**：每岗 `workCity` 取自确认计划的 `roles[].filters.city`（默认来自 `roles/<slug>.md` 的「硬约束」行 `- 工作城市：深圳` 或 `- 必须坐班深圳`），确认计划时必填；明确全国不限才写 `不限`。除 `workCity` 为 `不限/全国` 外：BOSS 搜索、猎聘搜索、智联搜索、51job 搜索都必须显式传 `--city "<workCity>"`，**每次调用/每一页都传，不得省略**；特别是 51job 不传 `--city` 会搜全国，视为错误。平台/入口没有城市参数时（如 BOSS 推荐页），必须在卡片/详情层按 `workCity` 硬筛，不能把外地卡片判合格；无法确认城市的卡片判 `pending`。
 - **本次筛选以计划 `roles[].filters` 为准**：岗位档案只提供默认值；计划确认时可临时覆盖 `city / degree / experience / age / gender / active`（薪资不进入 filters）（日常主要调整 `city` 和 `active`）；一套 `filters` 对所有选中平台生效，各平台按自身能力只使用支持的字段（见第 3 节）；覆盖只对本次计划生效，不改岗位档案；执行时不得用档案默认值覆盖计划里的本次覆盖值。
-- **BOSS 推荐页（计划选中 `boss` 时每岗必做）**：用 `boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] --hide-viewed-14d` 配置推荐页平台筛选器并一次性滚到平台末页，读取整份推荐列表；**不能只传 `--hide-viewed-14d` 而漏掉学历、经验、年龄、性别、活跃度**。CLI 会打开推荐页「筛选」面板，清除旧筛选后设置并点击「确定」；`--hide-viewed-14d` 设置平台「近期没有看过=近14天没有」并保留客户端未看过过滤。`boss-cli` 的 `recommend --all` 不再设 300 人上限，按平台实际可加载人数滚到末页；若因超时或平台异常未到末页，日志及摘要写明实际读取人数和原因。滚完后把全部卡片整理为 `cards` 交给 `filter.mjs` 去重，再按硬约束（含工作城市；薪资仅参考，不淘汰）筛卡片；推荐页单独处理，不占搜索页 30 人额度。
-- **搜索页（每词每平台）**：每个关键词在每个选中平台从第 1 页开始顺序翻页（BOSS / 猎聘用 `--page`，智联用 `search` 后 `next`，51job 用 `job51 search --page`），**至少读 5 页**（平台无更多结果时按实际读取，并在日志备注实际页数/人数，不能假记 5 页）。每页结果交给 `filter.mjs` 去重并按 `seen_key` 合并到该岗位本轮搜索新候选人池。所有已选平台的所有关键词都按规则读完后，按「固定平台顺序 BOSS→猎聘→智联→51job（只取计划 `platforms` 中选中的平台）；同一平台按计划 `roles[].keywords` 顺序；同一关键词按页码顺序」从池中取前 **30 人**做卡片评估（每岗所有关键词、所有选中平台合计 30 人，不足 30 按实际数量）。
+- **BOSS 推荐页（计划选中 `boss` 时每岗必做）**：用 `boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] --hide-viewed-14d` 配置推荐页平台筛选器并一次性滚到平台末页，读取整份推荐列表；**不能只传 `--hide-viewed-14d` 而漏掉学历、经验、年龄、性别、活跃度**。CLI 会打开推荐页「筛选」面板，清除旧筛选后设置并点击「确定」；`--hide-viewed-14d` 设置平台「近期没有看过=近14天没有」并保留客户端未看过过滤。`boss-cli` 的 `recommend --all` 不再设 300 人上限，按平台实际可加载人数滚到末页；若因超时或平台异常未到末页，日志及摘要写明实际读取人数和原因。滚完后把全部卡片整理为 `cards` 交给 `filter.mjs` 去重，再按硬约束（含工作城市；薪资仅参考，不淘汰）筛卡片；推荐页单独处理，不占搜索页每关键词 30 人额度。
+- **搜索页（每词每平台）**：每个关键词在每个选中平台从第 1 页开始顺序翻页（BOSS / 猎聘用 `--page`，智联用 `search` 后 `next`，51job 用 `job51 search --page`），**至少读 5 页**（平台无更多结果时按实际读取，并在日志备注实际页数/人数，不能假记 5 页）。每页结果交给 `filter.mjs` 去重并按 `seen_key` 合并到「该关键词 × 该平台」的本轮新候选人子池。所有已选平台的所有关键词都按规则读完后，**逐个（平台 × 关键词）子池**取前 **30 人**做卡片评估：按固定平台顺序 BOSS→猎聘→智联→51job（只取计划 `platforms` 中选中的平台）、同平台按计划 `roles[].keywords` 顺序、同一子池内按页码顺序，取满 30 人（该子池不足 30 按实际数量）；每个关键词在每个平台有独立的 30 人额度（每岗最多 3 词 × 选中平台数 × 30 人）。
 - **搜索必须过滤已看/已沟通**：BOSS 搜索固定带 `--hide-viewed-14d`（平台「过滤近14天查看」）；猎聘搜索固定带 `--hide-viewed --hide-communicated team`（隐藏已查看 + 隐藏我和同事已沟通）；智联搜索固定带 `--hide-communicated`（勾选页面「未聊过」，过滤已聊；智联没有已看参数）；前程 CLI 没有对应筛选能力（官方 51job-cli 无已看/已聊参数），不编造参数，依赖 `seen.csv` 去重并在日志备注。
 - **平台顺序**：只执行计划 `platforms` 中选中的平台，按固定顺序 BOSS（先推荐页，再搜索页）→ 猎聘 → 智联 → 51job 串行执行；未选平台不调用，选中平台缺少 CLI 时跳过并注明。
 - **搜索间隔 3–4 秒**，避免空结果；翻页调用之间同样间隔。
@@ -77,8 +77,8 @@ JSON
 - **详情按需打开，不设数量上限**（跨平台合计）；卡片明显不符合不打开详情。
 - **对外动作（授权见 `CONTEXT.md` 第六节；初筛合格后自动执行，无需逐条确认；以下只写执行命令与成功判定）**：
   - BOSS 推荐页：筛合格后只自动打招呼、不收藏 —— `boss greet <姓名> --job "<BOSS岗位名>"`（在当前已加载的推荐列表快照内定位，快照过期按流程重新加载）；以会话出现沟通记录为成功。
-  - BOSS 搜索页：只自动 `boss favorite` 收藏，不打招呼。
-  - 猎聘 / 智联 / 前程 搜索页：合格即自动 ① 打招呼 → ② 下载简历 → ③ 推北森；平台提供索要简历动作且会话已建立时（如猎聘 `liepin request-resume "<resume_id>"`）一并自动执行。
+  - BOSS 搜索页：只自动 `boss favorite` 收藏，不打招呼。搜索页读详情统一用 `boss preview <姓名或 --index> --keep-open`（预览后详情弹层保持打开并记录详情标记）；初筛合格后直接 `boss favorite <姓名或 --index>`（复用已打开的详情弹层完成收藏并关层，不再依赖搜索快照，避免查看后被 `--hide-viewed-14d` 过滤导致找不到人）；初筛不合格/放弃则 `boss preview --close` 关层（下一条 search / preview / favorite 也会先关净弹层）。未带 `--keep-open` 的预览仍按原快照流程。
+  - 猎聘 / 智联 / 前程 搜索页：合格即自动 ① 打招呼 → ② 下载简历 → ③ 推北森；**寻源不索要简历**（索要简历只在收件段、对方未投递时使用，见 `skills/recruit-inbox/SKILL.md`），不要调用 `liepin request-resume` 等索要动作。
     - 猎聘：`liepin greet "<resume_id>" --ejobId "<jobId>" --json`（jobId 用 `liepin joblist --json` 按岗位名匹配，找不到/歧义就停并列出可选职位）→ `liepin resume-download "<resume_id>" --out "<简历路径>.pdf" --source search --json` → 推北森。
     - 智联：`zhaopin greet --index <N> --name "<姓名片段>" --confirm`（N 为同一次 search/scan 结果里的序号，先不带 `--confirm` 核对姓名）→ `zhaopin im open --name "<姓名>"` → `zhaopin resume --out "<简历路径>.pdf" --name "<姓名>"` → 推北森。
     - 前程：`51job greet --name "<姓名>" --job "<前程岗位名>"` → `job51 resume --out "<简历路径>.pdf"`（或 `job51 attach-chat --out "<简历路径>"` / `job51 attach-detail --out "<简历路径>"`）→ 推北森。
@@ -227,7 +227,7 @@ zhaopin search "<关键词>" --job "<智联岗位名>" --city "<工作城市>" [
 node tools/filter.mjs --workspace "<workspace>" --days 90 < cards.json
 ```
 
-脚本按 `platform + 稳定ID` 与 `data/seen.csv` 去重，只把未看过的 `cards` 给 Agent。翻页过程中按 `seen_key` 合并每页新卡片到该岗位本轮搜索候选人池；该岗位所有关键词、所有选中平台都至少读 5 页后，从池中取前 30 个新候选人做卡片评估（每岗所有关键词、所有选中平台合计 30 人；推荐页卡片不占这 30 人，按去重后的全部结果评估）。
+脚本按 `platform + 稳定ID` 与 `data/seen.csv` 去重，只把未看过的 `cards` 给 Agent。翻页过程中按 `seen_key` 合并每页新卡片到该岗位本轮搜索候选人池；该岗位所有关键词、所有选中平台都至少读 5 页后，按（平台 × 关键词）子池分别取前 30 个新候选人做卡片评估（每个关键词在每个平台各 30 人，不足 30 按实际；推荐页卡片不占这 30 人，按去重后的全部结果评估）。
 
 对进入评估的新卡片：
 
@@ -277,7 +277,7 @@ node tools/record.mjs --workspace "<workspace>" --role "<role_id>" --source-deta
 
 4. **回填搜索词卡**：只有当有效词、无效词、积极信号、拒绝模式发生实质变化时，才原地更新 `roles/<slug>.md` 的 `## 当前搜索词卡片`（保持 15 行以内），并把 `最近更新` 写为今天。不要每轮都改。
 
-5. **输出摘要**并写入 `runtime/reports/sourcing-<YYYY-MM-DD>.md`：开头写本次 `runtime/plans/sourcing-*.json` 计划路径；每个岗位的平台、关键词、实际页数、推荐页读取人数、新卡片数、详情数、合格数、收藏/打招呼/索要简历/下载简历/推北森结果、跳过原因、待人工核实项。
+5. **输出摘要**并写入 `runtime/reports/sourcing-<YYYY-MM-DD>.md`：开头写本次 `runtime/plans/sourcing-*.json` 计划路径；每个岗位的平台、关键词、实际页数、推荐页读取人数、新卡片数、详情数、合格数、收藏/打招呼/下载简历/推北森结果、跳过原因、待人工核实项。
 
 ## 边界
 

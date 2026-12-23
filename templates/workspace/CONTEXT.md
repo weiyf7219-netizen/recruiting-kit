@@ -49,7 +49,7 @@
 > - 智联：自动下载简历并推送北森。
 > **寻源**（初筛合格后自动执行，无需逐条确认）：
 > - BOSS 推荐页：只自动打招呼，不收藏；BOSS 搜索页：只自动收藏，不打招呼。
-> - 猎聘 / 智联 / 前程 搜索页：自动打招呼 → 自动下载简历 → 推送北森；平台有索要简历动作时一并自动。
+> - 猎聘 / 智联 / 前程 搜索页：自动打招呼 → 自动下载简历 → 推送北森。**寻源不索要简历**（索要简历仅用于收件段、对方未投递时）。
 > - 平台确认成功才算成功；失败/未确认记 `待人工核实`，不重试、不记成功。旧的打招呼限额已取消。
 > **禁止**：绝不自动在平台点「不合适」；不发 offer；失败不自动重试。
 > **例外：BOSS 蓝领自动约面。** 只有 `write_auth.boss.interview_invite` 与 `roles/boss-invite-policy.yaml` 的 `enabled` 同时为 `true` 且岗位命中白名单时，才按 `skills/recruit-inbox/references/boss-auto-invite.md` 授权自动执行；默认关闭。
@@ -57,7 +57,7 @@
 ```yaml
 write_auth:
   mode: auto_on_qualified
-  auto_actions: [boss.favorite, boss.recommend_greet, boss.inbox_send, liepin.search_greet, liepin.inbox_request_resume, zhaopin.search_greet, job51.search_greet, job51.inbox_invite, sourcing_request_resume, inbox_download_resume, sourcing_download_resume, beisen_push]
+  auto_actions: [boss.favorite, boss.recommend_greet, boss.inbox_send, liepin.search_greet, liepin.inbox_request_resume, zhaopin.search_greet, job51.search_greet, job51.inbox_invite, inbox_download_resume, sourcing_download_resume, beisen_push]
   confirm_actions: [boss.request_resume, liepin.request_contact, zhaopin.request_resume]   # 其他未列出的对外动作一律先确认
   forbidden: [platform.reject, offer, auto_retry_unconfirmed]
   boss:
