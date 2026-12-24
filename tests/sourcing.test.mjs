@@ -86,6 +86,8 @@ test('role-context parses hot card, target companies, sections and last sourcing
   assert.equal(context.hotCard.updated, '2026-12-17');
   assert.deepEqual(context.targetCompanies, ['字节跳动（别名：字节、ByteDance）', '腾讯（别名：鹅厂）']);
   assert.match(context.sections.hardConstraints, /5 年以上经验/);
+  assert.equal(context.hardSkills, '5 年以上经验');
+  assert.equal(context.sections.hardSkills, '5 年以上经验');
   assert.match(context.sections.vitalSkills, /高并发/);
 });
 
@@ -131,7 +133,7 @@ test('seen: filter and record use data/seen.csv and dedupe strong + weak identit
 
   // 弱ID同人同岗位同公司再次出现时也应被去重
   const again = [{ platform: 'boss', name: '赵六', job: '后端', company: 'D' }];
-  runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01', '--source-detail', 'keyword=Java后端', '--now', '2026-12-17T00:00:00Z'], JSON.stringify(again.map(card => ({ ...card, verdict: 'pass_to_detail' }))));
+  runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01', '--source-detail', 'keyword=Java后端', '--now', '2026-12-17T00:00:00Z'], JSON.stringify(again.map(card => ({ ...card, verdict: 'card_qualified' }))));
   result = runTool(ws, 'filter.mjs', ['--workspace', ws, '--now', '2026-12-17T00:00:00Z'], JSON.stringify(again));
   assert.equal(result.json.new_count, 0);
   assert.equal(result.json.filtered_count, 1);
@@ -178,11 +180,41 @@ test('seen: record rejects cards without verdict or with invalid skip reason, wr
   assert.equal(untouched.trim().split(String.fromCharCode(10)).length, 1);
 
   result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01', '--source-detail', 'recommend', '--now', '2026-12-17T00:00:00Z'], JSON.stringify([{ ...base, verdict: 'pass_to_detail' }]));
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr + result.stdout, /pass_to_detail/);
+
+  result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01', '--source-detail', 'recommend', '--now', '2026-12-17T00:00:00Z'], JSON.stringify([{ ...base, verdict: 'card_qualified' }]));
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.json.added, 1);
   const lines = (await readFile(path.join(ws, 'data', 'seen.csv'), 'utf8')).trim().split(/\r?\n/);
   assert.equal(lines[0], 'seen_at,role_id,platform,card_key,candidate_id,name,source_detail,verdict,reason');
-  assert.match(lines[1], /,pass_to_detail,$/);
+  assert.match(lines[1], /,card_qualified,$/);
+
+  result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01', '--source-detail', 'recommend', '--now', '2026-12-17T00:00:00Z'], JSON.stringify([{ ...base, platformCandidateId: 'x3', name: '李四', verdict: 'detail_done' }]));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.json.added, 1);
+});
+
+test('seen: legacy pass_to_detail rows do not block and can be overwritten by a terminal verdict', async t => {
+  const ws = await makeWorkspace(t, 'seen-old-pass');
+  await addRole(ws, { id: 'ROLE-01', name: '后端工程师', slug: 'backend' });
+  await writeFile(path.join(ws, 'data', 'seen.csv'), [
+    'seen_at,role_id,platform,card_key,candidate_id,name,source_detail,verdict,reason',
+    '2026-12-16T00:00:00.000Z,ROLE-01,boss,boss:oldp,oldp,旧卡片,recommend,pass_to_detail,'
+  ].join('\r\n') + '\r\n', 'utf8');
+
+  let result = runTool(ws, 'filter.mjs', ['--workspace', ws, '--now', '2026-12-17T00:00:00Z'], JSON.stringify([{ platform: 'boss', platformCandidateId: 'oldp', name: '旧卡片' }]));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.json.new_count, 1);
+  assert.equal(result.json.filtered_count, 0);
+
+  result = runTool(ws, 'record.mjs', ['--workspace', ws, '--role', 'ROLE-01', '--source-detail', 'recommend', '--now', '2026-12-17T00:00:00Z'], JSON.stringify([{ platform: 'boss', platformCandidateId: 'oldp', name: '旧卡片', verdict: 'detail_done' }]));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.json.added, 1);
+  const lines = (await readFile(path.join(ws, 'data', 'seen.csv'), 'utf8')).trim().split(/\r?\n/);
+  assert.equal(lines.length, 2);
+  assert.match(lines[1], /,detail_done,$/);
+  assert.doesNotMatch(lines[1], /pass_to_detail/);
 });
 
 test('seen: legacy 7-column seen.csv stays readable and is upgraded on write', async t => {

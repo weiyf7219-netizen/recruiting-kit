@@ -36,6 +36,8 @@ test('sourcing-plan draft: lists selectable roles, suggested roles, default keyw
   assert.equal(byId['ROLE-A'].workCity, '深圳');
   assert.deepEqual(byId['ROLE-A'].defaultKeywords, ['Java后端', '高并发', 'Go']);
   assert.deepEqual(byId['ROLE-A'].keywords, ['Java后端', '高并发', 'Go', 'MySQL']);
+  assert.deepEqual(byId['ROLE-A'].greetTarget, { boss: 10, liepin: 10, zhaopin: 10, '51job': 10 });
+  assert.equal(byId['ROLE-A'].bossFavoriteTarget, 10);
   assert.deepEqual(byId['ROLE-B'].defaultKeywords, ['前端', 'React']);
   assert.equal(byId['ROLE-B'].suggested, true);
   assert.equal(byId['ROLE-C'].suggested, false);
@@ -59,7 +61,7 @@ test('sourcing-plan confirm: saves edited selection and keeps default keywords w
     date: '2026-12-17',
     roles: [
       { roleId: 'ROLE-B' },
-      { roleId: 'ROLE-A', keywords: ['Go', 'MySQL', 'Go'] },
+      { roleId: 'ROLE-A', keywords: ['Go', 'MySQL', 'Go'], greetTarget: { boss: 12, zhaopin: 5 }, bossFavoriteTarget: 6 },
       { roleId: 'ROLE-C', keywords: ['测试'] }
     ]
   };
@@ -77,10 +79,16 @@ test('sourcing-plan confirm: saves edited selection and keeps default keywords w
   assert.deepEqual(roleA.defaultKeywords, ['Java后端', '高并发', 'Go']);
   assert.equal(roleA.workCity, '深圳');
   assert.equal(roleA.keywordsEdited, true);
+  assert.deepEqual(roleA.greetTarget, { boss: 12, liepin: 10, zhaopin: 5, '51job': 10 });
+  assert.equal(roleA.greetTargetEdited, true);
+  assert.equal(roleA.bossFavoriteTarget, 6);
+  assert.equal(roleA.bossFavoriteTargetEdited, true);
 
   const roleB = confirmed.roles.find(role => role.roleId === 'ROLE-B');
   assert.deepEqual(roleB.keywords, ['前端', 'React']);
   assert.equal(roleB.keywordsEdited, false);
+  assert.deepEqual(roleB.greetTarget, { boss: 10, liepin: 10, zhaopin: 10, '51job': 10 });
+  assert.equal(roleB.bossFavoriteTarget, 10);
 
   const roleC = confirmed.roles.find(role => role.roleId === 'ROLE-C');
   assert.deepEqual(roleC.warnings, ['sourced_today']);
@@ -92,6 +100,21 @@ test('sourcing-plan confirm: saves edited selection and keeps default keywords w
   assert.deepEqual(saved.roles.map(role => role.roleId), ['ROLE-B', 'ROLE-A', 'ROLE-C']);
   assert.deepEqual(saved.roles.find(role => role.roleId === 'ROLE-A').keywords, ['Go', 'MySQL']);
   assert.equal(saved.roles.find(role => role.roleId === 'ROLE-A').workCity, '深圳');
+});
+
+test('sourcing-plan confirm: rejects invalid greetTarget and bossFavoriteTarget', async t => {
+  const ws = await makeWorkspace(t, 'plan-targets');
+  await addRole(ws, { id: 'ROLE-A', name: 'A岗', priority: '最高', slug: 'a', keywords: ['Java后端'], logDates: [] });
+
+  for (const payload of [
+    { roles: [{ roleId: 'ROLE-A', greetTarget: { boss: 0 } }] },
+    { roles: [{ roleId: 'ROLE-A', greetTarget: { boss: 1.5 } }] },
+    { roles: [{ roleId: 'ROLE-A', greetTarget: { unknown: 10 } }] },
+    { roles: [{ roleId: 'ROLE-A', bossFavoriteTarget: -1 }] }
+  ]) {
+    const result = runTool(ws, 'sourcing-plan.mjs', ['confirm', '--workspace', ws], JSON.stringify(payload));
+    assert.notEqual(result.status, 0);
+  }
 });
 
 test('sourcing-plan confirm: allows per-run filter overrides without changing role defaults', async t => {

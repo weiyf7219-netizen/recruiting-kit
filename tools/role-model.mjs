@@ -250,6 +250,19 @@ function cleanHardFilterValue(raw) {
   return cleaned;
 }
 
+export function parseHardSkills(markdown) {
+  const section = extractSection(markdown, '硬约束');
+  if (!section) return '';
+  for (const line of section.split(/\r?\n/)) {
+    const match = line.match(/^\s*[-*]\s*(?:\*\*)?硬性技能(?:\*\*)?\s*[：:]\s*(.*)$/);
+    if (!match) continue;
+    const value = String(match[1] ?? '').replace(/\*\*/g, '').trim();
+    if (!value || /^[〔\[【]/.test(value) || /待填写|待补充|请填写|例如/.test(value)) return '';
+    return value;
+  }
+  return '';
+}
+
 export function parseHardFilters(markdown) {
   const section = extractSection(markdown, '硬约束');
   const filters = {
@@ -284,6 +297,7 @@ export function parseRoleProfile(markdown) {
     hotCard: parseHotCard(markdown),
     workCity: parseWorkCity(markdown),
     filters: parseHardFilters(markdown),
+    hardSkills: parseHardSkills(markdown),
     targetCompanies: parseTargetCompanies(markdown),
     hardConstraints: extractSection(markdown, '硬约束'),
     vitalSkills: extractSection(markdown, '命脉技能'),

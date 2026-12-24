@@ -43,7 +43,7 @@ export function roleMarkdown({ name, keywords = ['Java后端', '高并发'], tar
 ## 硬约束
 
 - 工作城市：${workCity}
-- 必须卡：5 年以上经验
+- 硬性技能：5 年以上经验
 - 薪资带宽：30-50K
 
 ## 命脉技能

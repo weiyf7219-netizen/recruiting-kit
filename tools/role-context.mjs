@@ -29,10 +29,12 @@ export async function getRoleContext(workspace, roleQuery) {
     roundKeywords: selectRoundKeywords(profile.hotCard.keywords, logText, 3),
     workCity: profile.workCity,
     filters: profile.filters,
+    hardSkills: profile.hardSkills,
     targetCompanies: profile.targetCompanies,
     hotCard: profile.hotCard,
     sections: {
       hardConstraints: profile.hardConstraints,
+      hardSkills: profile.hardSkills,
       vitalSkills: profile.vitalSkills,
       referenceSignals: profile.referenceSignals,
       exclusionSignals: profile.exclusionSignals

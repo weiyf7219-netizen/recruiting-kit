@@ -11,7 +11,7 @@ import {
 export const SEEN_PATH = 'data/seen.csv';
 export const SEEN_HEADER = ['seen_at', 'role_id', 'platform', 'card_key', 'candidate_id', 'name', 'source_detail', 'verdict', 'reason'];
 export const LEGACY_SEEN_HEADER = SEEN_HEADER.slice(0, 7);
-export const SEEN_VERDICTS = ['card_skip', 'pass_to_detail'];
+export const SEEN_VERDICTS = ['card_skip', 'card_qualified', 'detail_done'];
 export const SKIP_REASONS = ['city', 'degree', 'exp', 'age', 'gender', 'active', 'excluded_signal'];
 
 function headerKind(header) {
@@ -23,6 +23,9 @@ function headerKind(header) {
 
 function normalizeCardVerdict(card, index) {
   const verdict = String(card?.verdict ?? '').trim();
+  if (verdict === 'pass_to_detail') {
+    throw appError('INPUT_INVALID', `第 ${index + 1} 张卡（${card?.name ?? '未命名'}）的 verdict 不能是 pass_to_detail；未实际打开详情不得写入 seen，请改为 card_skip / card_qualified / detail_done`);
+  }
   if (!SEEN_VERDICTS.includes(verdict)) {
     throw appError('INPUT_INVALID', `第 ${index + 1} 张卡（${card?.name ?? '未命名'}）缺少合法 verdict，必须是 ${SEEN_VERDICTS.join(' 或 ')}`);
   }
@@ -57,6 +60,8 @@ export async function loadSeenRows(root, { days = 90, now = Date.now() } = {}) {
   const active = new Map();
   for (const row of rows) {
     if (!row[7]) legacyCount++;
+    // 历史 pass_to_detail 只保留作审计，不再参与去重；未打开详情的卡不应挡人。
+    if (row[7] === 'pass_to_detail') continue;
     const timestamp = Date.parse(row[0]);
     if (!Number.isFinite(timestamp) || timestamp < cutoff) continue;
     active.set(row[3], row);
@@ -78,7 +83,8 @@ export async function markSeen({ workspace, roleId, cards, sourceDetail = '', no
   for (let index = 0; index < cards.length; index++) {
     const card = cards[index];
     const identity = cardIdentity(card);
-    if (byKey.has(identity.seen_key)) {
+    const existingRow = byKey.get(identity.seen_key);
+    if (existingRow && existingRow[7] !== 'pass_to_detail') {
       duplicates++;
       continue;
     }

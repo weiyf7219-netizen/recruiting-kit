@@ -26,6 +26,8 @@ import { analyzeRoleCandidates } from './sourcing-queue.mjs';
 
 const MAX_ROLES = 5;
 const MAX_KEYWORDS_PER_ROLE = 3;
+const DEFAULT_GREET_TARGET = 10;
+const DEFAULT_BOSS_FAVORITE_TARGET = 10;
 const FILTER_KEYS = ['city', 'degree', 'experience', 'age', 'gender', 'active'];
 const DEFAULT_PLATFORMS = ['boss', 'liepin', 'zhaopin', '51job'];
 const PLATFORM_OPTIONS = [
@@ -101,7 +103,9 @@ export async function getPlanDraft(workspace, { date } = {}) {
       keywords: candidate.keywords,
       workCity: candidate.workCity,
       filters: candidate.filters,
-      targetCompanies: candidate.targetCompanies
+      targetCompanies: candidate.targetCompanies,
+      greetTarget: Object.fromEntries(DEFAULT_PLATFORMS.map(platform => [platform, DEFAULT_GREET_TARGET])),
+      bossFavoriteTarget: DEFAULT_BOSS_FAVORITE_TARGET
     };
   });
   // 推荐岗位置前，方便对话里展示；其余保留脚本的优先级/冷日志排序
@@ -117,7 +121,7 @@ export async function getPlanDraft(workspace, { date } = {}) {
     suggestedRoleIds: roles.filter(role => role.suggested).map(role => role.roleId),
     roles,
     unavailable: skipped.filter(item => item.reason !== 'not_active'),
-    note: '这是寻源计划草案。必须在对话中交给用户确认/修改本轮 platforms 和 roles；用户确认后把最终 platforms 和 roles 通过 stdin JSON 传给 sourcing-plan.mjs confirm。用户取消则不执行 confirm、不搜索、不写日志。'
+    note: '这是寻源计划草案。必须在对话中交给用户确认/修改本轮 platforms 和 roles；每岗 greetTarget 为每岗×各平台目标成功打招呼数（默认各 10），bossFavoriteTarget 为每岗 BOSS 搜索页目标成功收藏数（默认 10）；目标是计划目标，不是平台限额。用户确认后把最终 platforms 和 roles 通过 stdin JSON 传给 sourcing-plan.mjs confirm。用户取消则不执行 confirm、不搜索、不写日志。'
   };
 }
 
@@ -175,6 +179,35 @@ function normalizeFilters(raw, defaults) {
   return { filters, edited: JSON.stringify(filters) !== JSON.stringify(base) };
 }
 
+function normalizePositiveInt(raw, label, fallback) {
+  if (raw === undefined || raw === null || raw === '') return fallback;
+  const value = typeof raw === 'number' ? raw : Number(String(raw).trim());
+  if (!Number.isInteger(value) || value <= 0) {
+    throw appError('PLAN_INVALID', `${label} 必须是正整数`);
+  }
+  return value;
+}
+
+function normalizeGreetTarget(raw) {
+  const defaults = Object.fromEntries(DEFAULT_PLATFORMS.map(platform => [platform, DEFAULT_GREET_TARGET]));
+  if (raw === undefined || raw === null) return { greetTarget: defaults, edited: false };
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw appError('PLAN_INVALID', 'greetTarget 必须是按平台的对象，如 { "boss": 10, "liepin": 10, "zhaopin": 10, "51job": 10 }');
+  }
+  const greetTarget = { ...defaults };
+  for (const [rawKey, rawValue] of Object.entries(raw)) {
+    const platform = PLATFORM_ALIASES.get(String(rawKey).trim().toLowerCase());
+    if (!platform) throw appError('PLAN_INVALID', `greetTarget 含不支持的平台：${rawKey}`);
+    greetTarget[platform] = normalizePositiveInt(rawValue, `greetTarget.${platform}`, DEFAULT_GREET_TARGET);
+  }
+  return { greetTarget, edited: JSON.stringify(greetTarget) !== JSON.stringify(defaults) };
+}
+
+function normalizeBossFavoriteTarget(raw) {
+  const value = normalizePositiveInt(raw, 'bossFavoriteTarget', DEFAULT_BOSS_FAVORITE_TARGET);
+  return { bossFavoriteTarget: value, edited: value !== DEFAULT_BOSS_FAVORITE_TARGET };
+}
+
 export async function confirmPlan(workspace, { date, roles, platforms } = {}) {
   const root = await resolveWorkspace(workspace);
   const today = date ?? formatLocalDate();
@@ -212,6 +245,10 @@ export async function confirmPlan(workspace, { date, roles, platforms } = {}) {
     const defaults = { ...profile.filters, city: profile.workCity };
     const rawFilters = typeof selection === 'string' ? undefined : selection?.filters;
     const { filters, edited: filtersEdited } = normalizeFilters(rawFilters, defaults);
+    const rawGreetTarget = typeof selection === 'string' ? undefined : selection?.greetTarget;
+    const { greetTarget, edited: greetTargetEdited } = normalizeGreetTarget(rawGreetTarget);
+    const rawBossFavoriteTarget = typeof selection === 'string' ? undefined : selection?.bossFavoriteTarget;
+    const { bossFavoriteTarget, edited: bossFavoriteTargetEdited } = normalizeBossFavoriteTarget(rawBossFavoriteTarget);
 
     const warnings = [];
     if (lastSourced === today) warnings.push('sourced_today');
@@ -229,6 +266,10 @@ export async function confirmPlan(workspace, { date, roles, platforms } = {}) {
       filters,
       keywordsEdited: edited,
       filtersEdited,
+      greetTarget,
+      greetTargetEdited,
+      bossFavoriteTarget,
+      bossFavoriteTargetEdited,
       warnings,
       warningTexts: warningTexts(warnings)
     });
@@ -267,7 +308,7 @@ export async function confirmPlan(workspace, { date, roles, platforms } = {}) {
     roleCount: confirmedRoles.length,
     roles: confirmedRoles,
     warnings,
-    note: '计划已保存。请严格按 platforms 中的平台及固定顺序（BOSS→猎聘→智联→51job）执行，严格按 roles 顺序、roles[].keywords 和 roles[].filters 执行（一套 filters 应用到所有选中平台，各平台只取自身支持的字段，见 SKILL 第 3 节）；未选中的平台不调用；不要再用 roundKeywords 或自动队列改岗位/改词/改筛选；完成后写台账、seen、冷日志和摘要。'
+    note: '计划已保存。请严格按 platforms 中的平台及固定顺序（BOSS→猎聘→智联→51job）执行，严格按 roles 顺序、roles[].keywords、roles[].filters、roles[].greetTarget 和 roles[].bossFavoriteTarget 执行（一套 filters 应用到所有选中平台，各平台只取自身支持的字段，见 SKILL 第 3 节）；greetTarget 按岗位×平台统计成功打招呼数，bossFavoriteTarget 只统计每岗 BOSS 搜索页成功收藏数且不计入 greetTarget.boss，两个目标独立计数、各自达标后停止该岗该平台后续处理；未选中的平台不调用；不要再用 roundKeywords 或自动队列改岗位/改词/改筛选；完成后写台账、seen、冷日志和摘要。'
   };
 }
 
