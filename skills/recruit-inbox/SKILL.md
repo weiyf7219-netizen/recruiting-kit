@@ -18,8 +18,10 @@ description: >
 
 - **平台范围**：用户点名平台只处理该平台；未点名按 **BOSS → 猎聘 → 智联 → 前程** 串行全部处理。本机没有对应 CLI 的平台跳过并在摘要注明，不跑其他平台、不伪造结果。
 - BOSS：`boss list --unread --all --json`（滚到「全部」列表末页后按未读角标筛，不能只读首屏）
+- BOSS 未读列表是动态的：`boss list --unread` 只返回当前有未读的会话行，`boss chat` 打开后该行即消失；行序按最近消息时间排，新消息到达会变。首轮 `boss list --unread --all --json` 的输出直接存 `.tmp/inbox-<YYYYMMDD>/boss-list.json` 当清单，之后按姓名定位（不要用 `--index`）。
+- 不必每处理一批就重扫：首轮扫 1 次 + 全部处理完收尾扫 1 次；收尾 `total=0` 才算归零，非 0 就把新增的人按同一流程处理后再扫。`boss list --unread --all` 长列表单次约 1–3 分钟，重复扫描会白耗 10 分钟以上。
 - 猎聘：`liepin chatlist --unread --all --limit 10000 --json`（`--all` 默认封顶 1000，`--limit 10000` 才读得完）
-- 智联：`zhaopin im list --unread --exclude-weakening --limit 10000 --json`（**固定加 `--exclude-weakening`**：只读顶部活跃未读，遇灰色历史未读即停，不读历史积压；CLI 默认 `--limit 50` 会截断；必要时加 `--max-scrolls`；只读不打开）
+- 智联：`zhaopin im list --unread --exclude-weakening --limit 10000 --json`（**固定加 `--exclude-weakening`**：只读顶部活跃未读，遇灰色历史未读即停，不读历史积压；CLI 默认 `--limit 50` 会截断，截断时按 `meta.nextOffset` 加 `--offset` 续采，不要只看首屏；若返回 `meta.complete === false` 或 `stopReason:"incomplete"` 视为漏采，必须继续补采或报错；必要时加 `--max-scrolls`；只读不打开）
 - 前程：`job51 inbox list --unread --json`（无 limit 参数；只读不打开；只返回角标 > 0 的会话行，含 `cid`）
 
 智联、前程的 `im open` / `inbox open` **打开即已读且不可逆**：先用只读列表确认目标，再逐个打开，不批量打开、不重复打开已处理的人。
@@ -29,7 +31,7 @@ description: >
 ## 2. 逐人处理
 
 1. 记下平台、候选人标识、姓名、会话/简历 ID；同一轮再次出现时先核对，不重复做对外动作。
-2. **判断顺序（硬规则）**：列表/卡片判断不了 → 打开会话读正文；正文只是摘要或被截断 → 打开完整简历/详情（有「展开」「展开全部」「查看详情」要点开）；读完后按第 5 步判定；只有基础硬门槛无法核实才记 `待确认` 交人工。**没读正文/完整简历之前不得记 `待确认`**。读最近消息或简历（旧会话只看最近尾部）：
+2. **判断顺序（硬规则）**：列表/卡片判断不了 → 打开会话读正文；正文只是摘要或被截断 → 打开完整简历/详情（有「展开」「展开全部」「查看详情」要点开）；读完后按第 5 步判定。**没读正文/完整简历之前不得判初筛不合适**（初筛口径以 `CONTEXT.md` 第二节为准）。读最近消息或简历（旧会话只看最近尾部）：
    - BOSS / 猎聘：按 `boss help` / `liepin help` 读取当前会话/简历。
    - 智联：`zhaopin im next --json` 或 `zhaopin im open --name "<姓名>" [--index N] --json` 读正文和右侧摘要；`--json` 的 `aside` 只截前 1200 字，**不能只凭 aside 判断**。不够就点开「查看详情」弹层读完整在线简历：
      - 点开详情：`zhaopin eval --expr "(() => { const b=[...document.querySelectorAll('.hover-resume-footer__button')].find(e => (e.innerText||'').trim() === '查看详情'); if (!b) return 'no-detail-btn'; b.click(); return 'clicked'; })()" --confirm`
@@ -37,7 +39,7 @@ description: >
    - 前程：`job51 inbox next --json` 或 `job51 inbox open --name "<姓名>" --cid "<cid>" --json` 读正文；需要简历文件时按第 8 步下载（`job51 resume/attach-chat/attach-detail`）。
 3. 判断应聘岗位：按消息/岗位/简历匹配 `CONTEXT.md` 的岗位；不要硬塞到某岗位。
 4. 读该岗位的对内档案（`roles/<slug>.md`）核对硬约束、命脉、排除信号；需要时用 `node tools/role-context.mjs --workspace "<workspace>" --role "<岗位>"`。
-5. 初筛判定：按 `CONTEXT.md` 第二节「初筛硬规则」执行（基础硬门槛满足 + 命脉池命中任意 1 条有证据的命脉技能 → `初筛通过`；基础硬门槛明确不满足、命中排除信号或命脉未命中 → `初筛不合适` / `已排除`；仅基础硬门槛无法核实 → `待确认`）。备注写清判断依据/缺哪项证据；**绝不到平台点「不合适」**。不得因只命中一条命脉、匹配一般或非目标公司判 `待确认`。
+5. 初筛判定：按 `CONTEXT.md` 第二节「初筛硬规则」执行；备注写清判断依据或缺少的证据；**绝不到平台点「不合适」**。不得因只命中一条命脉、匹配一般或非目标公司判 `初筛不合适`。
 
 6. 写台账（先查重再写）：
 
@@ -64,16 +66,18 @@ node tools/ledger.mjs upsert --workspace "<workspace>" --role "<role_id或岗位
    | 智联 | 初筛通过 | 先 `zhaopin im open --name "<姓名>"`，再 `zhaopin resume --out <path>.pdf --name "<姓名>"` 下载简历 → 推送北森 |
 
    - **推送北森**：用工作区配置，命令模板 `node "<套件根>/clis/recruiting-cli/beisen/bin/beisen.mjs" --config "<workspace>/config/beisen.json" <子命令> ...`。`--job` 传岗位档案「北森岗位名」里的**编码**（如 `10306`）；`--channel` 按来源平台：BOSS→`BOSS直聘`、猎聘→`猎聘网`、智联→`智联招聘`、前程→`前程无忧`。先 `dedup --name "<姓名>" --job "<编码>" --platform-id "<平台>:<ID>" --json` 查重；再 `push --name "<姓名>" --file "<简历文件>" --job "<编码>" --channel "<渠道>" --platform-id "<平台>:<ID>" --confirm --no-poll --json`。岗位档案没有北森编码、找不到职位/渠道或缺凭据 → 记 `待人工核实`，不猜。
-   - 本表只写执行细节；授权以 `CONTEXT.md` 第六节为准，未覆盖动作按该节处理，不放进「待确认动作清单」。
+   - 本表只写执行细节；授权以 `CONTEXT.md` 第六节为准，未覆盖动作按该节处理，不放进「待人工核实项」。
 
 9. 自动动作后的记录：
    - 发话术 / 索要简历 / 邀投递成功（平台确认成功）→ 台账改 `已打招呼`。
    - 下载简历并推送北森成功 → 保持 `初筛通过`，补 `--resume "<简历路径>" --beisen-sync-id "<syncId>" --beisen-pushed-at "<YYYY-MM-DD>"`，备注写「已推北森」。
-   - 报错、超时、验证码/风控、结果不确定：保持原状态，备注追加 `待人工核实：YYYY-MM-DD|动作|原因`，不重试、不记成功。
+   - 报错、超时、验证码/风控、结果不确定：保持原状态，按 `CONTEXT.md` 第六节处理并在备注追加 `待人工核实：YYYY-MM-DD|动作|原因`。
    - 收口未读按平台 CLI 的标记命令（如猎聘 `liepin chatmark <im_id> --confirm`）；不确定就不手动清理。
 
 ## 3. 输出摘要
 
-汇报：平台、读取条数、已处理/跳过/剩余、合格数、不合适数、待确认数、已执行动作结果、待人工核实项；智联另注明灰色历史未读跳过条数。不要用「看过多少人」代替结果。
+汇报：平台、读取条数、已处理/跳过/剩余、合格数、不合适数、已执行动作结果、待人工核实项；智联另注明灰色历史未读跳过条数。不要用「看过多少人」代替结果。
 
 写一份简短摘要到 `runtime/reports/inbox-<YYYY-MM-DD>.md`（可追加当天多次），方便跨会话继续。
+
+- 临时文件：每轮用 `.tmp/inbox-<YYYYMMDD>/` 存列表快照、会话 JSON、简历截图/PDF（约 40–50 MB/轮，截图和 PDF 占大头）。收尾在摘要里单列「可清理：`.tmp/inbox-<YYYYMMDD>/`（约 xx MB）」，**等用户确认后再删**（保留 `*.mjs` 决策脚本）；`runtime/resumes/` 的正式简历不删。
