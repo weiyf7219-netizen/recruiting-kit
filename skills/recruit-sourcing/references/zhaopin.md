@@ -22,4 +22,5 @@ zhaopin search "<关键词>" --job "<智联岗位名>" --city "<工作城市>" [
 - `--hide-communicated` 每次 `search` 必带；CLI 通过 Vuex 设置「未聊过」并校验 `/api/talent/search/list` 请求回显，未生效就停止本轮；`next` 带 `--hide-communicated` 只校验该筛选仍保持勾选，不重新点选。
 - 薪资仅作参考，不传 `--salary`、不本地硬筛。
 - 每次 `search` 通过 Vuex 完整重建搜索状态并校验请求回显（不再依赖页面残留的期望工作地/旧筛选）；后续 `next` 沿用平台筛选，需每次带 `--city` 重设平台期望工作地。
+- **详情与合格动作（不再跳聊天页）**：`zhaopin detail --index <N> --confirm` 打开第 N 张卡的搜索详情弹层并回读完整在线简历；初筛合格后直接 `zhaopin detail --index <N> --name "<姓名片段>" --confirm --greet --save-resume --out "<简历路径>.pdf"`：在同一个详情弹层里点「打招呼」并校验 `greet.verified:true`，再点「存至本地」→ PDF → 保存并校验落盘；不调用 `zhaopin im open` / `zhaopin resume`。写动作必须带 `--name` 核对身份；详情里找不到「打招呼」/「存至本地」或打招呼未确认时停止并记 `待人工核实`，不自动回退到聊天页重试。可加 `--close` 在完成后关闭详情弹层。`zhaopin im open` / `zhaopin resume` 保留给收件（inbox）场景；`zhaopin greet` 为旧单卡搜索页命令，寻源统一走 `zhaopin detail`。
 

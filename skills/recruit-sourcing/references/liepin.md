@@ -17,4 +17,6 @@ liepin search "<关键词>" --city "<工作城市>" [--job "<猎聘岗位名>"] 
 - `--job` 可选：传猎聘已发布职位名时运行时解析 `jobId`/`pubJobTitle`；不传则保持不限职位。
 - `--school-kind` / `--edu-tz` 可选：岗位明确院校/统招要求时显式传入（`985`/`211`/`双一流`/`海外留学`；`统招本科`/`统招硕士`/`统招博士`/`统招大专`）；未传则不筛。
 - 参数固定按 3.1/3.2；如 CLI 升级导致参数变化，先更新 3.1 再执行。
+- **打招呼成功判定**：`liepin greet` 默认走平台预设招呼，接口成功返回 `success:true`、`opened_new_chat:true`；预设招呼正文无法可靠核验，因此 `confirmed:false` 是正常现象，不重发、不重试；若传自定义 `--message`，才以 `confirmed:true` 核验我方正文。
+- **搜索页不被打断**：当前页面已在 `lpt.liepin.com` 时，`greet` / `joblist` / `chatlist` / `chatmsg` / `chatmark` / `recommend` 不再先导航到 `/recommend` 或 `/job/manager`，直接在当前同源页调接口；`resume-download` 在临时标签页打开简历详情并 `printToPDF`，导出后关闭临时页，不离开搜索页。`liepin resume`（JSON 详情）本来就不导航。
 
