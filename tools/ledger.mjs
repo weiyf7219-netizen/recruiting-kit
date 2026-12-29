@@ -9,6 +9,7 @@ import {
   outputJson,
   parseArgs,
   parseCSV,
+  readStdin,
   readTextIfExists,
   resolveWorkspace,
   serializeCSV,
@@ -386,23 +387,75 @@ export async function upsertCandidate({
   return withLock(root, 'ledger', execute);
 }
 
+function normalizeBatchItem(item, index) {
+  const label = `第 ${index + 1} 条`;
+  if (!item || typeof item !== 'object' || Array.isArray(item)) {
+    throw appError('LEDGER_INPUT_INVALID', `${label}必须是对象`);
+  }
+  const pick = (...keys) => keys.map(key => item[key]).find(value => value !== undefined);
+  const role = pick('role', 'roleId', 'role_id', 'role-id');
+  const name = pick('name');
+  const status = pick('status');
+  if (role === undefined || role === null || !String(role).trim()) throw appError('LEDGER_INPUT_INVALID', `${label}缺少 role/roleId`);
+  if (name === undefined || name === null || !String(name).trim()) throw appError('LEDGER_INPUT_INVALID', `${label}缺少 name`);
+  if (status === undefined || status === null || !String(status).trim()) throw appError('LEDGER_INPUT_INVALID', `${label}缺少 status`);
+  const trimmedStatus = String(status).trim();
+  if (!CANONICAL_STATUSES.includes(trimmedStatus)) {
+    throw appError(
+      'LEDGER_STATUS_INVALID',
+      `${label}：无效状态「${trimmedStatus}」，请使用标准状态（${CANONICAL_STATUSES.join('、')}），细节写入 note`
+    );
+  }
+  return {
+    role: String(role).trim(),
+    name: String(name).trim(),
+    status: trimmedStatus,
+    bg: pick('bg'),
+    rating: pick('rating'),
+    round: pick('round'),
+    resume: pick('resume'),
+    note: pick('note'),
+    platformCandidateId: pick('platformCandidateId', 'platform_candidate_id', 'platform-candidate-id'),
+    sourceDetail: pick('sourceDetail', 'source_detail', 'source-detail'),
+    qualifiedAt: pick('qualifiedAt', 'qualified_at', 'qualified-at'),
+    beisenSyncId: pick('beisenSyncId', 'beisen_sync_id', 'beisen-sync-id'),
+    beisenPushedAt: pick('beisenPushedAt', 'beisen_pushed_at', 'beisen-pushed-at'),
+    replaceNote: Boolean(pick('replaceNote', 'replace_note', 'replace-note')),
+    forceUpdate: Boolean(pick('forceUpdate', 'force_update', 'force-update'))
+  };
+}
+
+export async function upsertCandidatesBatch({ workspace, items, dryRun = false } = {}) {
+  if (!Array.isArray(items) || items.length === 0) {
+    throw appError('LEDGER_INPUT_INVALID', 'upsert-batch 需要非空 JSON 数组');
+  }
+  const normalized = items.map(normalizeBatchItem);
+  const results = [];
+  for (const item of normalized) {
+    results.push(await upsertCandidate({ workspace, ...item, dryRun: Boolean(dryRun) }));
+  }
+  return { ok: true, count: results.length, dryRun: Boolean(dryRun), results };
+}
+
 const VALUE_FLAGS = {
   statuses: ['workspace'],
   lookup: ['workspace', 'name', 'role', 'role-id'],
   upsert: [
     'workspace', 'role', 'role-id', 'name', 'status', 'bg', 'rating', 'round', 'resume', 'note',
     'platform-candidate-id', 'source-detail', 'qualified-at', 'beisen-sync-id', 'beisen-pushed-at'
-  ]
+  ],
+  'upsert-batch': ['workspace']
 };
 const BOOL_FLAGS = {
   statuses: [],
   lookup: [],
-  upsert: ['replace-note', 'force-update', 'dry-run']
+  upsert: ['replace-note', 'force-update', 'dry-run'],
+  'upsert-batch': ['dry-run']
 };
 
 export async function ledgerCLI(argv) {
   const [command, ...rest] = argv;
-  if (!VALUE_FLAGS[command]) throw appError('LEDGER_INPUT_INVALID', '用法：ledger.mjs statuses|lookup|upsert --workspace <目录> [参数]');
+  if (!VALUE_FLAGS[command]) throw appError('LEDGER_INPUT_INVALID', '用法：ledger.mjs statuses|lookup|upsert|upsert-batch --workspace <目录> [参数]');
   const flags = parseArgs(rest, { booleans: BOOL_FLAGS[command] });
   assertKnownFlags(flags, [...VALUE_FLAGS[command], ...BOOL_FLAGS[command]]);
   if (!flags.workspace) throw appError('LEDGER_INPUT_INVALID', '必须显式指定 --workspace');
@@ -412,6 +465,17 @@ export async function ledgerCLI(argv) {
   const role = flags.role ?? flags['role-id'];
   if (command === 'statuses') return listStatuses(flags.workspace);
   if (command === 'lookup') return lookupCandidates({ workspace: flags.workspace, name: flags.name, role });
+  if (command === 'upsert-batch') {
+    const text = await readStdin();
+    if (!text.trim()) throw appError('LEDGER_INPUT_INVALID', 'upsert-batch 请通过 stdin 提供 JSON 数组');
+    let items;
+    try {
+      items = JSON.parse(text);
+    } catch {
+      throw appError('LEDGER_INPUT_INVALID', 'upsert-batch 的 stdin 必须是合法 JSON 数组');
+    }
+    return upsertCandidatesBatch({ workspace: flags.workspace, items, dryRun: Boolean(flags['dry-run']) });
+  }
   if (command === 'upsert') {
     if (!role) throw appError('LEDGER_INPUT_INVALID', 'upsert 必须指定 --role 或 --role-id');
     if (!flags.name) throw appError('LEDGER_INPUT_INVALID', 'upsert 必须指定 --name');
