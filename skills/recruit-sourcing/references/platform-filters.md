@@ -10,7 +10,7 @@
 
 | 入口 | 固定命令模板 | 岗位 | 城市 | 已看/已沟通 | 不传 |
 |---|---|---|---|---|---|
-| BOSS 推荐页 | `boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] --hide-viewed-14d` | 位置参数必带，用 `BOSS岗位名`（没有则用 CONTEXT 岗位名） | 无 `--city`；读回后按 `workCity` 卡片层硬筛 | `--hide-viewed-14d`（平台「近期没有看过=近14天没有」+客户端未看过） | 薪资仅参考，不传不筛；专业等软条件 |
+| BOSS 推荐页 | `boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] --hide-viewed-14d --json` | 位置参数必带，用 `BOSS岗位名`（没有则用 CONTEXT 岗位名） | 无 `--city`；读回后按 `workCity` 卡片层硬筛 | `--hide-viewed-14d`（平台「近期没有看过=近14天没有」+客户端未看过） | 薪资仅参考，不传不筛；专业等软条件 |
 | BOSS 搜索页 | `boss search "<关键词>" --job "<BOSS岗位名>" --city "<workCity>" [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] --hide-viewed-14d --page <N> --json` | `--job` 必带，禁止省略（省了会切不限职位） | `--city` 必带；仅 `workCity` 为 `不限/全国` 才省 | `--hide-viewed-14d`（平台过滤近14天查看） | 院校、专业、行业、公司等软条件 |
 | 猎聘搜索页 | `liepin search "<关键词>" --city "<workCity>" [--job "<猎聘岗位名>"] [--degree "<filters.degree>"] [--experience "<filters.experience>"] [--active "<filters.active>"] [--age "<filters.age>"] --hide-viewed --hide-communicated team --page <N> --json` | `--job` 可选：有猎聘岗位名时传，运行时解析 `jobId`；不传则不限职位 | `--city` 必带（按现居住地过滤）；仅 `不限/全国` 才省 | `--hide-viewed --hide-communicated team` | 行业、公司等软条件；性别、期望城市等无筛选参数 |
 | 智联搜索页 | `zhaopin search "<关键词>" --job "<智联岗位名>" --city "<workCity>" [--edu "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] --active "<filters.active 或 近3天>" --hide-communicated --json` | `--job` 工作流必带（岗位档案优先）；CLI 现在省略=不限职位，仅明确需要不限职位时省略 | `--city` 平台**期望工作地**筛选（非本地筛选），支持省/市/区、最多10项可逗号多选；仅 `不限/全国` 才省 | `--hide-communicated`（页面「未聊过」）；另有 `--hide-viewed` 等新参数可显式传 | 薪资仅参考，不传不筛；行业/职位/语言/院校/状态/性别等可按计划传平台参数；不存在的 flag |
@@ -19,7 +19,7 @@
 
 - **统一筛选配置**：执行任何平台都只看 `roles[].filters`，平台能力差异只体现在“哪些字段能传给该平台”（见 3.2/3.3），不按平台配置不同城市/活跃度。本轮跑哪些平台由计划顶层 `platforms` 决定；`platforms` 不是筛选字段，不能写进 `filters`。
 - `<workCity>` 统一取 `roles[].filters.city`；缺城市时计划确认本身会报错，不得继续搜索。
-- `<filters.active>` 统一取 `roles[].filters.active`；各平台 CLI 已兼容计划写法（如 `30天内活跃` → 猎聘 `04`、BOSS `近一个月活跃`/本月活跃、智联 `近1个月`、51job `近1个月`）：BOSS 搜索仅在非空时传 `--active "<filters.active>"`；猎聘搜索仅在非空时传 `--active "<filters.active>"`；智联搜索传 `--active "<filters.active 或 近3天>"`（为空用平台默认 `近3天`）；51job 仅在非空时传 `--active "<filters.active>"`。无法识别的 active 值由 CLI 报错并列出可选值，不猜近似。
+- `<filters.active>` 统一取 `roles[].filters.active`；各平台非空/空值处理见 3.1 表；无法识别的值由 CLI 报错并列出可选值，不猜近似。
 - `<BOSS岗位名>` 优先取岗位档案硬约束里的 `- BOSS岗位名：<完整名称>`（如 `高级软件工程师(J10375)`），没有就取 CONTEXT 岗位名。CLI 报岗位歧义/找不到时停下，把可选岗位交给用户确认，把确认后的完整名称写回岗位档案，不能省略 `--job` 切「不限职位」。
 - `<智联岗位名>` 优先取岗位档案硬约束里的 `- 智联岗位名：<完整名称>`，没有就取 CONTEXT 岗位名。智联 `--job` 报错或找不到时按同上处理，不能省略 `--job`。
 - 上述固定参数每页重复传齐；智联首轮用 `search` 传齐所有参数（学历、经验、年龄、活跃度、过滤已聊），后续页用 `next` 沿用平台筛选并每页带 `--city` 和 `--hide-communicated`。
@@ -28,9 +28,9 @@
 
 只传确认计划 `roles[].filters` 里当前平台支持且非空的项；`filters` 默认值来自岗位档案硬约束，用户本次覆盖的以覆盖值为准；没写或平台不支持就一律不传，不能执行中途临时加软条件。岗位档案模板推荐写 `- 工作城市：深圳`、`- BOSS岗位名：...`、`- 智联岗位名：...`、`- 51job岗位名：...`（可选）、`- 学历要求：...`、`- 经验要求：...`、`- 年龄要求：...`、`- 性别要求：...`、`- 薪资带宽：...`（仅参考，不进入 filters）；其余字段若写明，按下表翻译：
 
-**筛选值由各平台 CLI 统一归一化**：Agent 直接把确认计划 `roles[].filters` 的原值传给平台 CLI（`--degree`/`--exp`/`--age`/`--active`/`--edu`/`--experience` 等），不要手工为平台改写计划值。智联会自动把 `3年及以上` 转 `--exp-custom "3-不限"`、`40岁及以下` 转 `--age-custom "不限,40"`、`30天内活跃` 转 `近1个月`；猎聘/51job 自动映射固定档位，无法精确表达的开放/自定义区间自动跳过并在 stderr/meta 提示本地硬筛，不猜近似；无法识别的值报错并列出平台可选值。**智联搜索必须按计划 `filters` 配置全部支持的硬条件**：学历（`--edu`）、经验（`--exp`）、年龄（`--age`）、活跃度（`--active`），并固定附加过滤已聊（`--hide-communicated`，页面「未聊过」）；`--job`、`--city` 仍为必带搜索条件。薪资仅作参考，不传平台、不本地硬筛；`--gender`/`--status`/`--job-type`/`--industry`/`--language` 等平台参数可按计划或需要追加。
+**筛选值由各平台 CLI 统一归一化**：Agent 直接把确认计划 `roles[].filters` 的原值传给平台 CLI（`--degree`/`--exp`/`--age`/`--active`/`--edu`/`--experience` 等），不要手工为平台改写计划值；各字段映射见下表，仍兼容显式 `--exp-range`/`--age-range`/`--exp-custom`/`--age-custom` 高级用法；无法识别的值由 CLI 报错并列出平台可选值。**智联搜索必须按计划 `filters` 配置全部支持的硬条件**：学历（`--edu`）、经验（`--exp`）、年龄（`--age`）、活跃度（`--active`），并固定附加过滤已聊（`--hide-communicated`，页面「未聊过」）；`--job`、`--city` 仍为必带搜索条件。薪资仅作参考，不传平台、不本地硬筛；`--gender`/`--status`/`--job-type`/`--industry`/`--language` 等平台参数可按计划或需要追加；51job 学校性质计划写法也会自动转官方枚举。
 
-**BOSS 推荐页同样必须按确认计划 `filters` 的硬条件配置平台筛选器**：传 `--degree "<filters.degree>"`、`--exp "<filters.experience>"`、`--age "<filters.age>"`、`--active "<filters.active>"`、`--gender "<filters.gender>"` 和固定 `--hide-viewed-14d`（只传非空项）。CLI 会打开推荐页「筛选」面板、清除旧筛选、设置后点击确定；支持映射：`本科及以上` → 本科+硕士+博士，`3年及以上` → 3-5年+5-10年+10年以上，`40岁及以下` → 年龄滑块 16-40，`近30日活跃` → 本月活跃，`性别要求：女` → 性别选「女」。薪资仅作参考，不传平台、不本地硬筛；不得只传 `--hide-viewed-14d` 漏配学历/经验/年龄/活跃度。
+**BOSS 推荐页同样必须按确认计划 `filters` 的硬条件配置平台筛选器**：按 3.1 表传 `--degree`/`--exp`/`--age`/`--active`/`--gender` 和固定 `--hide-viewed-14d`（只传非空项），CLI 会打开推荐页「筛选」面板、清除旧筛选、设置后点击确定；支持映射：`本科及以上`→本科+硕士+博士、`3年及以上`→3-5年+5-10年+10年以上、`40岁及以下`→年龄滑块 16-40、`近30日活跃`→本月活跃、`性别要求：女`→性别选「女」。薪资仅作参考，不传平台、不本地硬筛；不得只传 `--hide-viewed-14d` 漏配学历/经验/年龄/活跃度。
 
 | 岗位档案写死项 | BOSS 搜索 | 猎聘搜索 | 智联搜索 | 51job 搜索 |
 |---|---|---|---|---|
@@ -49,9 +49,8 @@
 | `薪资带宽：...` | 仅记录参考，不传不筛 | 仅记录参考，不传不筛 | 仅记录参考，不传不筛 | 仅记录参考，不传不筛 |
 | `filters.active`（仅本次计划覆盖） | 原值 `--active`（`30天内活跃`→近一个月活跃；为空不传） | 原值 `--active`（`30天内活跃`/`近30日活跃`/`近一个月活跃`→`04`；为空不传） | 原值 `--active`（或空时默认近3天；`30天内活跃`→近1个月） | 原值 `--active`（`30天内活跃`→近1个月；为空不传） |
 
-**各平台搜索 CLI 都支持计划写法自动归一化**：BOSS 搜索识别学历/经验/年龄/性别/活跃度并转成平台预设、滑块区间或下拉选项（`女` → 性别下拉 `女`、`3年及以上` → `3-10+`、`40岁及以下` → `16-40`、`30天内活跃` → `近一个月活跃`）；智联把开放/非预设区间自动转自定义区间（`3年及以上` → `--exp-custom "3-不限"`、`40岁及以下` → `--age-custom "不限,40"`、`3-8年` → `--exp-custom "3-8"`）；猎聘自动把学历计划写法转平台学历、把 `20-35`/`40岁及以下` 转年龄区间；51job 自动把学历/经验/年龄/性别/活跃度/学校性质计划写法转官方枚举。Agent 直接传计划 `filters` 原值即可，不必手工翻译成区间（仍兼容显式 `--exp-range`/`--age-range`/`--exp-custom`/`--age-custom` 高级用法）。
 
-- **无法精确表达时的处理**：智联的开放区间总有自定义区间可用，必须传；猎聘/51job 只有固定档位，如果计划值无法精确表达（如 `3年及以上`、`3-8年`、`40岁及以下`），CLI 会自动不传该平台参数并输出提示（猎聘 `meta.ignored`），由本地硬筛并在日志/摘要写明；不要传近似档位。无法识别的值由 CLI 报错并列出可选值，不猜近似。
+- **无法精确表达时的处理**：智联开放区间必须传自定义区间；猎聘/51job 无法精确表达的计划值由 CLI 跳过（猎聘 `meta.ignored`）并转本地硬筛，不传近似档位。
 
 
 ### 3.3 固定降级规则

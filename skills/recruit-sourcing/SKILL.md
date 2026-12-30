@@ -36,19 +36,19 @@ node tools/sourcing-plan.mjs draft --workspace "<workspace>"
 其他可选岗位：
 - ROLE-03 测试工程师 — 关键词：...（今日已寻过，重新跑会重复）
 
-请回复：保留/增删哪些岗位（最多 5 个）、每岗要用的关键词（1–3 个）、本轮要跑哪些平台（不指定则默认全选）；如需本次临时调整筛选，请写「岗位：城市=广州；活跃度=近30日活跃」。一套筛选配置会应用到所有选中平台，各平台只使用自己支持的参数。
+请回复：保留/增删哪些岗位（最多 5 个）、每岗要用的关键词（1–3 个）、本轮要跑哪些平台（不指定则默认全选）；如需本次临时调整筛选，请写「岗位：城市=广州；活跃度=近30日活跃」。
 ```
 
 确认规则：
 
 - 默认选中 `suggested=true` 的岗位；用户可增删任何 `roles` 中的岗位，但最多 **5 个**。
-- **本轮平台选择**：`platforms` 在计划顶层，默认 `["boss","liepin","zhaopin","51job"]`；用户可只选部分平台（如只跑 BOSS、智联）。平台选择不进入 `filters`，仍是一套 `filters` 对所有选中平台生效。未选平台不调用、不写日志；选中平台按固定顺序 BOSS（先推荐页，再搜索页）→ 猎聘 → 智联 → 51job 串行执行；选中平台缺少 CLI 时跳过并注明。
+- **本轮平台选择**：`platforms` 在计划顶层，默认 `["boss","liepin","zhaopin","51job"]`；用户可只选部分平台（如只跑 BOSS、智联）。未选平台不调用、不写日志；选中平台按固定顺序 BOSS（先推荐页，再搜索页）→ 猎聘 → 智联 → 51job 串行执行；选中平台缺少 CLI 时跳过并注明。
 - 每岗默认使用 `defaultKeywords`；用户可改写、增删，最终每岗 **1–3 个关键词**。允许用户输入热卡以外的自定义词，但只对本次计划生效，不自动修改岗位搜索词卡。
 - **本次筛选覆盖**：用户可以对某岗本次搜索覆盖 `filters` 里的 `city`、`degree`、`experience`、`age`、`gender`、`active`（薪资不在 filters 中，不得作为硬筛），例如池子浅了改 `city=广州`，或切换 `active`（如岗位平台实际提供的「近30日活跃」文案）。实际搜索中最常调整的是 `city` 和 `active`；其他字段默认取自岗位档案。覆盖只对本次计划生效，**不改岗位档案默认值**；未写的字段用岗位档案默认值。`city` 不允许为空，明确全国不限写 `不限`。
 - **本轮目标**：每岗 `greetTarget` 是每岗每平台的目标成功打招呼数（默认各 10），`bossFavoriteTarget` 是每岗 BOSS 搜索页目标成功收藏数（默认 10）。目标可在确认计划时逐平台修改；只对选中平台生效；两个目标按「岗位 × 平台」独立计数；`greetTarget` 只统计平台确认成功的打招呼（BOSS 推荐页计入 `greetTarget.boss`；猎聘/智联/前程搜索页分别计入对应平台），`bossFavoriteTarget` 只统计 BOSS 搜索页确认成功的收藏（不计入 `greetTarget.boss`）；达到目标后立即停止该岗位该平台后续的卡片评估、详情打开和平台动作，未处理的不写 `seen`、在报告计“本轮未处理”；未达标如实报告缺口，不降低标准凑数；目标是本轮执行目标，不是平台限额。
 - **一套统一筛选，不做平台级配置**：不按平台分别配置 `filters`（各平台按自身能力只使用其中支持的字段，见第 3 节）；确实需要不同城市分别跑时，拆成两次计划。
 - 带 `warnings` 的岗位（今日已寻过、低优先级 7 天内已寻过）要明确标出；用户坚持选择时可以加入计划，但必须提醒。
-- 用户回复“按草案开始”= 使用 `suggested` 岗位 + 各自的 `defaultKeywords` + 默认 `filters`；用户取消则结束，不调用 confirm、不搜索、不写日志。
+- 用户回复“按草案开始”= 使用 `suggested` 岗位 + 各自的 `defaultKeywords` + 默认 `filters`；用户取消则结束。
 
 确认后，把最终选择通过 stdin JSON 提交给脚本：
 
@@ -60,23 +60,24 @@ JSON
 
 - `platforms` 省略时默认全平台；必须是数组且至少 1 个，支持 `boss/liepin/zhaopin/51job` 及中文名 `BOSS/猎聘/智联/前程`（`前程无忧` 也可）；脚本会去重并按固定顺序归一化，不支持的平台名会报错。
 - `keywords` 省略时使用该岗 `defaultKeywords`；顺序即执行顺序。
-- `greetTarget` 省略时每岗每平台默认 10；`bossFavoriteTarget` 省略时每岗默认 10；必须是正整数；只对选中平台生效，按「岗位 × 平台」独立计数。
-- `filters` 省略时使用岗位档案默认值；只覆盖写了且非空的键，写 `""` 或 `null` 表示本次不设该筛选（`city` 不能清空）；不允许未知键（包括 `platforms`）。一套 `filters` 应用到所有选中平台，各平台只传自己支持的参数。
+- `greetTarget` / `bossFavoriteTarget` 省略时用默认值，必须是正整数；语义与计数按「本轮目标」。
+- `filters` 省略时使用岗位档案默认值；只覆盖写了且非空的键，写 `""` 或 `null` 表示本次不设该筛选（`city` 不能清空）；不允许未知键（包括 `platforms`）。
 - 脚本校验岗位状态、档案、关键词数量、工作城市、筛选字段和平台选择等，并保存 `runtime/plans/sourcing-*.json`，返回本批最终 `platforms` 和 `roles`（含 `roleId`、`keywords`、`workCity`、`filters`、`filtersEdited`、`warnings` 等）。
-- **之后本批严格按计划返回的 `platforms`、`roles` 顺序、`roles[].keywords`、`roles[].filters`、`roles[].greetTarget` 和 `roles[].bossFavoriteTarget` 执行**；仅执行 `platforms` 中选中的平台，`workCity` 取 `filters.city`，所有选中平台实际城市都取 `filters.city`。不要再调用 `sourcing-queue.mjs` 自动挑岗位，也不要用 `role-context.mjs` 的 `roundKeywords` 覆盖计划关键词或筛选。
+- **之后本批严格按计划返回的 `platforms`、`roles` 顺序、`roles[].keywords`、`roles[].filters`、`roles[].greetTarget` 和 `roles[].bossFavoriteTarget` 执行**；仅执行 `platforms` 中选中的平台，`workCity` 取 `filters.city`。不要再调用 `sourcing-queue.mjs` 自动挑岗位，也不要用 `role-context.mjs` 的 `roundKeywords` 覆盖计划关键词或筛选。
 - 执行某岗的详情/硬约束时可继续用 `role-context.mjs --workspace "<workspace>" --role "<role_id>"` 读取档案，但关键词和本次筛选以计划为准。
 
 ## 2. 每岗规则（所有岗位一致）
 
+- 所有入口的目标停止统一按第 1 节「本轮目标」执行；达到目标后停止该岗该平台后续处理。
 - **本批每岗关键词 = 确认计划里的 `roles[].keywords`**：**Agent 不自作主张加词、换词、扩词；人工改词只对本次计划生效，不自动改热卡**（关键词提取与确认规则见第 1 节）。
-- **工作城市强制进入平台筛选**：每岗 `workCity` 取自确认计划的 `roles[].filters.city`（默认来自 `roles/<slug>.md` 的「硬约束」行 `- 工作城市：深圳` 或 `- 必须坐班深圳`），确认计划时必填；明确全国不限才写 `不限`。除 `workCity` 为 `不限/全国` 外：BOSS 搜索、猎聘搜索、智联搜索、51job 搜索都必须显式传 `--city "<workCity>"`，**每次调用/每一页都传，不得省略**；特别是 51job 不传 `--city` 会搜全国，视为错误。平台/入口没有城市参数时（如 BOSS 推荐页），必须在卡片/详情层按 `workCity` 硬筛，不能把外地卡片判合格；无法确认城市的卡片进详情；详情仍无法确认城市按证据不足判 `初筛不合适`。
+- **工作城市强制进入平台筛选**：每岗 `workCity` 取自确认计划的 `roles[].filters.city`（默认来自 `roles/<slug>.md` 的「硬约束」行 `- 工作城市：深圳` 或 `- 必须坐班深圳`），确认计划时必填；明确全国不限才写 `不限`。除 `workCity` 为 `不限/全国` 外，所有选中平台的搜索都必须显式传 `--city "<workCity>"`，每次调用/每一页都传，不得省略；平台/入口没有城市参数时（如 BOSS 推荐页），必须在卡片/详情层按 `workCity` 硬筛，无法确认城市的卡片进详情，详情仍无法确认按证据不足判 `初筛不合适`。固定参数见 `references/platform-filters.md` 3.1。
 - **本次筛选以计划 `roles[].filters` 为准**：执行时不得用岗位档案默认值覆盖计划里的本次覆盖值（覆盖规则见第 1 节「本次筛选覆盖」）。
-- **BOSS 推荐页（计划选中 `boss` 时每岗必做）**：用 `boss recommend "<BOSS岗位名>" --all [--degree "<filters.degree>"] [--exp "<filters.experience>"] [--age "<filters.age>"] [--active "<filters.active>"] [--gender "<filters.gender>"] --hide-viewed-14d` 配置推荐页平台筛选器并一次性滚到平台末页，读取整份推荐列表；**不能只传 `--hide-viewed-14d` 而漏掉学历、经验、年龄、性别、活跃度**。CLI 会打开推荐页「筛选」面板，清除旧筛选后设置并点击「确定」；`--hide-viewed-14d` 设置平台「近期没有看过=近14天没有」并保留客户端未看过过滤。`boss-cli` 的 `recommend --all` 按平台实际可加载人数滚到末页；若因超时或平台异常未到末页，日志及摘要写明实际读取人数和原因。滚完后把全部卡片整理为 `cards` 交给 `screen.mjs` 去重和卡片快筛；对去重后的新卡按顺序做卡片层评估（口径见「卡片快筛与详情统一判断」；含工作城市，薪资仅参考、不淘汰；分批见第 4 节），符合卡片快速判定且合格后直接执行 BOSS 推荐页打招呼；`greetTarget.boss` 只计平台确认成功的打招呼，目标停止按第 1 节「本轮目标」。
-- **搜索页（每词每平台）**：每个关键词在每个选中平台从第 1 页开始顺序翻页（BOSS / 猎聘用 `--page`，智联用 `search` 后 `next`，51job 用 `job51 search --page`），**不设固定最少页数**（达到该岗该平台目标、平台无更多结果或本轮新卡处理完即停，并在日志备注实际页数/人数）。每页结果交给 `screen.mjs` 去重并按 `seen_key` 合并到「该关键词 × 该平台」的本轮新候选人子池；同平台按计划 `roles[].keywords` 顺序、同一子池内按页码顺序依次处理（逐批评估见第 4 节）；目标停止按第 1 节「本轮目标」。
-- **搜索必须过滤已看/已沟通**：BOSS 搜索固定带 `--hide-viewed-14d`（平台「过滤近14天查看」）；猎聘搜索固定带 `--hide-viewed --hide-communicated team`（隐藏已查看 + 隐藏我和同事已沟通）；智联搜索固定带 `--hide-communicated`（勾选页面「未聊过」，过滤已聊；智联没有已看参数）；前程 CLI 没有对应筛选能力（官方 51job-cli 无已看/已聊参数），不编造参数，依赖 `seen.csv` 去重并在日志备注。
+- **BOSS 推荐页（计划选中 `boss` 时每岗必做）**：按 `references/platform-filters.md` 3.1/3.2 配置推荐页筛选器，并按 `references/boss.md` 一次性滚到平台末页；**不能只传 `--hide-viewed-14d` 而漏掉学历、经验、年龄、性别、活跃度**。若因超时或平台异常未到末页，日志及摘要写明实际读取人数和原因。滚完后把 `--json` 的 `candidates` 直接交给 `screen.mjs` 去重和卡片快筛（不要写解析脚本）；后续按本节「卡片快筛与详情统一判断」和「对外动作」执行。
+- **搜索页（每词每平台）**：每个关键词在每个选中平台从第 1 页开始顺序翻页（BOSS / 猎聘用 `--page`，智联用 `search` 后 `next`，51job 用 `job51 search --page`），**不设固定最少页数**（达到该岗该平台目标、平台无更多结果或本轮新卡处理完即停，并在日志备注实际页数/人数）。每页结果交给 `screen.mjs` 去重并按 `seen_key` 合并到「该关键词 × 该平台」的本轮新候选人子池；同平台按计划 `roles[].keywords` 顺序、同一子池内按页码顺序依次处理（逐批评估见第 4 节）。
+- **搜索必须过滤已看/已沟通**：各平台固定参数按 `references/platform-filters.md` 3.1；前程 CLI 无已看/已聊参数，依赖 `seen.csv` 去重并在日志备注。
 - **搜索间隔 3–4 秒**，避免空结果；翻页调用之间同样间隔。
-- **硬门槛只交给平台筛选器**（城市、学历、经验、年龄线、性别；岗位档案明确写死才传；薪资不参与平台筛选），按下文「3. 平台筛选器固定配置」执行；本表已固化参数，不得临场省略或改写法。每次带关键词搜索、每次翻页都显式带齐筛选参数。
-- **卡片快筛与详情统一判断**（按岗位 × 平台分别计数）：目标未满时，卡片层每张新卡都必须按岗位硬约束、`硬性技能` 和 `命脉技能` 做判断，只能给三类去向：`card_skip` + 原因码（`city`/`degree`/`exp`/`age`/`gender`/`active`/`excluded_signal`）、`card_qualified`、或进入详情（未实际打开详情前不得写 `seen`）。卡片明确不符合或命中排除信号 → `card_skip`；卡片证据充分且满足下方“卡片快速判定” → `card_qualified` 并直接执行平台动作；其余信息不足/需要核实 → 打开详情，判完写 `detail_done`；详情/简历打不开、不公开、技术故障 → 记 `待人工核实`，不判初筛结论、不写 `seen`、不打招呼。每处理完一个候选人按第 1 节「本轮目标」检查是否停止；目标未满继续下一位。
+- **硬门槛只交给平台筛选器**（城市、学历、经验、年龄线、性别；岗位档案明确写死才传；薪资不参与平台筛选），按下文第 3 节执行；每次带关键词搜索、每次翻页都显式带齐参数。
+- **卡片快筛与详情统一判断**（按岗位 × 平台分别计数）：目标未满时，卡片层每张新卡都必须按岗位硬约束、`硬性技能` 和 `命脉技能` 做判断，只能给三类去向：`card_skip` + 原因码（`city`/`degree`/`exp`/`age`/`gender`/`active`/`excluded_signal`）、`card_qualified`、或进入详情（未实际打开详情前不得写 `seen`）。卡片明确不符合或命中排除信号 → `card_skip`；卡片证据充分且满足下方“卡片快速判定” → `card_qualified` 并直接执行平台动作；其余信息不足/需要核实 → 打开详情，判完写 `detail_done`；详情/简历打不开、不公开、技术故障 → 记 `待人工核实`，不判初筛结论、不写 `seen`、不打招呼。
   - **不设 `pending` / `待确认` 初筛结论**：卡片层证据不足或无法核实 → 进入详情；详情后按 `CONTEXT.md` 第二节判定（仍无法核实或证据不足 → `初筛不合适` 并备注缺哪项证据）。
   - **卡片快速判定（card_qualified）统一规则**：所有岗位使用同一流程，岗位差异只来自岗位 md。必须同时满足：① 岗位硬约束中卡片可见的城市/年龄/经验/学历层次/硬性技能等均满足；② 岗位要求统招全日制本科时，卡片必须同时显示本科段且满足：本科 4 年制、按年龄推算毕业年龄 21–25 岁、工作与在读时间不重叠、无 `专升本/非全日制/自考/成考/网络教育/开放大学` 字样；硕士还必须能看到本科段且本科段按此规则通过，只有硕士段的无本科信息一律进详情；学历不限的岗位跳过学历性质检查；③ 卡片明确体现岗位 `硬性技能` 或 `命脉技能` 的证据（`hardSkills` 为空/不限时不启用卡片快筛）；④ 不命中 `排除信号`。不确定或证据不足一律进详情，不得凭岗位名猜合格。
 - **对外动作（授权见 `CONTEXT.md` 第六节；初筛合格后自动执行，无需逐条确认；以下只写执行命令与成功判定）**：
@@ -84,10 +85,10 @@ JSON
   - BOSS 搜索页：只自动 `boss favorite` 收藏，不打招呼。搜索页读详情统一用 `boss preview <姓名或 --index> --keep-open`（预览后详情弹层保持打开并记录详情标记）；初筛合格后直接 `boss favorite <姓名或 --index>`（复用已打开的详情弹层完成收藏并关层，不再依赖搜索快照，避免查看后被 `--hide-viewed-14d` 过滤导致找不到人）；初筛不合格/放弃则 `boss preview --close` 关层（下一条 search / preview / favorite 也会先关净弹层）。未带 `--keep-open` 的预览仍按原快照流程。
   - 猎聘 / 智联 / 前程 搜索页：合格即自动 ① 打招呼 → ② 下载简历 → ③ 推北森；**寻源不索要简历**（索要简历只在收件段、对方未投递时使用，见 `skills/recruit-inbox/SKILL.md`），不要调用 `liepin request-resume` 等索要动作。
     - 猎聘：`liepin greet "<resume_id>" --ejobId "<jobId>" --json`（jobId 用 `liepin joblist --json` 按岗位名匹配，找不到/歧义就停并列出可选职位）→ `liepin resume-download "<resume_id>" --out "<简历路径>.pdf" --source search --json` → 推北森。CLI 已在搜索页时不再跳转（greet/joblist 都留在 `/search`），resume-download 用临时标签页导出，不打断搜索页。
-    - 智联：先读详情 `zhaopin detail --index <N> --confirm`（N 为同一次 search/scan 结果里的序号）；初筛合格后在同一次详情里完成：`zhaopin detail --index <N> --name "<姓名片段>" --confirm --greet --save-resume --out "<简历路径>.pdf"`（`--name` 必须能匹配详情返回的姓名，不匹配直接停止；详情里点「打招呼」→「存至本地」，不跳聊天页、不调用 `zhaopin im open`/`zhaopin resume`）→ 推北森。
-    - 前程：先用 `job51 inspect --resume-id "<简历ID>" --json` 只读核对详情（多份用 `job51 inspect --resume-ids-file "<ids.txt>" --json`）；初筛合格后用 `job51 detail-action --resume-id "<简历ID>" --job-id "<前程岗位ID>" --name "<姓名片段>" --confirm --greet --out "<简历路径>.pdf" --json`，在同一次搜索详情页内完成打招呼 + PDF 导出（`--job-id` 用 `51job search --position "<前程岗位名>" --json` 按岗位名定位；`--name` 必须匹配详情姓名，不匹配直接停止；以 `greet.verified:true` / 按钮离开「立即Hi聊」变为「继续聊」为成功；不调用官方 `51job greet`、不调用 `openChat`、不切聊天页）→ 推北森。打招呼未确认/触发风控熔断时记 `待人工核实`，不下载、不推北森、不重复打招呼；如 `partial:true`（打招呼已确认但导出失败）不得重复打招呼，只重跑导出；寻源不再调用 `job51 resume`/`attach-chat`/`attach-detail`。
+    - 智联：按 `references/zhaopin.md`「详情与合格动作」在当前搜索详情内完成读详情、打招呼和 PDF 导出（不跳聊天页、不调用 `zhaopin im open`/`zhaopin resume`）→ 推北森。
+    - 前程：按 `references/51job.md`「详情与合格动作」先用 `job51 inspect` 只读核对，初筛合格后在同一详情页完成打招呼 + PDF 导出（不切聊天页、不调用官方 `51job greet`/`openChat`/`job51 resume` 等）→ 推北森。
   - **推北森**：用工作区配置 `--config "<workspace>/config/beisen.json"`；`--job` 传岗位档案「北森岗位名」里的编码（如 `10306`）；`--channel` 按来源平台：BOSS→`BOSS直聘`、猎聘→`猎聘网`、智联→`智联招聘`、前程→`前程无忧`。先 `dedup --name "<姓名>" --job "<编码>" --platform-id "<平台>:<ID>" --json` 查重；再 `push --name "<姓名>" --file "<简历文件>" --job "<编码>" --channel "<渠道>" --platform-id "<平台>:<ID>" --confirm --no-poll --json`。岗位档案没有北森编码、找不到职位/渠道或缺凭据 → 记 `待人工核实`，不猜。
-  - 成功判定：猎聘 `liepin greet` 返回 `success:true` 且 `opened_new_chat:true`（默认预设招呼正文的 `confirmed:false` 无法核验，按接口成功记已发起沟通，备注人工核对、不自动重发；`confirmed:true` 仅用于自定义 `--message` 的正文核验）、智联 `zhaopin detail --greet` 返回 `greet.verified:true`、前程 `job51 detail-action --greet --confirm` 返回 `greet.verified:true`（详情页按钮离开「立即Hi聊」变为「继续聊」）、BOSS 以会话出现沟通记录为准；失败/未确认按第 5 节和 `CONTEXT.md` 第六节处理。
+  - 成功判定：按对应平台 reference；失败/未确认/风控按第 5 节和 `CONTEXT.md` 第六节处理。
 - **连续无新**：同一关键词连续 2 轮过滤后零新候选，在冷日志写明，下次更新热卡时移到「已证无效词」。
 
 ## 3. 平台筛选器与读取参考
@@ -109,13 +110,9 @@ JSON
 node tools/screen.mjs --workspace "<workspace>" --role "<role_id>" --days 90 < cards.json
 ```
 
-脚本按 `platform + 稳定ID` 与 `data/seen.csv` 去重，并按岗位硬约束输出 `cards`（新卡，`screen.missing` 非空=证据不足需进详情）与 `skip`（`card_skip` 原因码）。翻页过程中按 `seen_key` 合并每页新卡片到该岗位本轮搜索候选人池；按岗位 × 平台分别处理：目标未满时按顺序逐批做卡片评估（每批约 100 张），目标停止按第 1 节「本轮目标」。
+脚本按 `platform + 稳定ID` 与 `data/seen.csv` 去重，并按岗位硬约束输出 `cards`（新卡，`screen.missing` 非空=证据不足需进详情）与 `skip`（`card_skip` 原因码）。翻页过程中按 `seen_key` 合并每页新卡片到该岗位本轮搜索候选人池；按岗位 × 平台分别处理：目标未满时按顺序逐批做卡片评估（每批约 100 张）。
 
-对进入评估的新卡片（目标未满时处理）：
-
-1. 按第 2 节「卡片快筛与详情统一判断」判断：明确不符合写 `card_skip` 和原因码；满足卡片快速判定写 `card_qualified` 并直接执行平台动作；其余进详情。
-2. 详情按 `CONTEXT.md` 第二节判定；打开详情后核对工作经历、公司、学历性质、时间、排除信号、命脉证据。
-3. 详情打不开/不公开/技术故障 → 记 `待人工核实`，不判初筛、不写 `seen`。
+对进入评估的新卡片（目标未满时处理）：按第 2 节「卡片快筛与详情统一判断」判断；详情核对工作经历、公司、学历性质、时间、排除信号、命脉证据；详情打不开/不公开/技术故障 → 记 `待人工核实`，不判初筛、不写 `seen`。
 
 ## 5. 合格动作
 
@@ -161,7 +158,6 @@ node tools/record.mjs --workspace "<workspace>" --role "<role_id>" --source-deta
 
 ## 边界
 
-- 用户确认计划前不搜索、不写日志；不临时扩词、不动态补量、不新增岗位级配置文件。
-- 不得为了少做卡片评估自行截断人数；按第 1 节「本轮目标」达到目标停止不算截断；`seen` 写入约束见第 6 节。
+- 不临时扩词、不动态补量、不新增岗位级配置文件；不得为了少做卡片评估自行截断人数。
 - 关键词、目标公司、正负信号只维护在 `roles/<slug>.md`；寻源执行细节以本文件为准，初筛口径以 `CONTEXT.md` 第二节为准。
 - 不自动在平台点「不合适」；除第 2 节授权的自动动作外，不自动发普通聊天消息。
