@@ -1,6 +1,6 @@
 # recruiting-kit
 
-一套轻量、半自动的招聘工作流：**5 个 skill + 一组确定性小脚本 + 一个干净的工作区模板**。
+一套轻量、半自动的招聘工作流：**6 个 skill + 一组确定性小脚本 + 一个干净的工作区模板**。
 本套工具独立于旧的 Viy `recruiting-copilot` 体系，平台操作通过下面四个独立 CLI 仓库完成。
 
 ## 整套工具与 GitHub 仓库
@@ -43,7 +43,8 @@ recruiting-kit/
 │   ├── recruit-grill/           # 梳理岗位需求
 │   ├── recruit-inbox/           # 处理今天的收件
 │   ├── recruit-sourcing/        # 分批主动寻源
-│   └── market-talent-mapping/   # 按目标公司定向挖人（轻量）
+│   ├── market-talent-mapping/   # 按目标公司定向挖人（轻量）
+│   └── recruit-board/           # 只读数据看板（日/周×岗位×平台）
 ├── tools/
 │   ├── init-workspace.mjs       # 创建工作区（复制模板/skills/tools）
 │   ├── sync-workspace.mjs       # 检查/同步 kit 与工作区的 skills、tools 及模板文件差异
@@ -54,6 +55,7 @@ recruiting-kit/
 │   ├── ledger.mjs               # 台账标准状态/查重/写入
 │   ├── filter.mjs               # 用 seen 过滤候选人卡片
 │   ├── record.mjs               # 把终态卡片登记到 seen（card_skip 带 reason；card_qualified/detail_done 不带 reason）
+│   ├── metrics.mjs              # 只读数据看板：生成 runtime/board/board.html
 │   └── seen.mjs / role-model.mjs / lib.mjs
 ├── templates/workspace/         # 工作区模板
 ├── tests/                       # 冒烟与规则测试

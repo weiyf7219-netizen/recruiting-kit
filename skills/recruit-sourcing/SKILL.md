@@ -133,6 +133,8 @@ node tools/ledger.mjs upsert-batch --workspace "<workspace>" < candidates.json
 ```
 
    - 多条可用 `upsert-batch`（stdin JSON 数组，字段同 upsert 参数）；来自搜索页的 `source_detail` 写 `keyword=<关键词>`；来自 BOSS 推荐页的写 `recommend`（台账与 seen 同）。
+   - **`--platform-candidate-id` 必须带平台前缀**（`boss:<ID>` / `liepin:<resume_id>` / `zhaopin:<candidateId>` / `51job:<cid>`），脚本会拒绝无前缀的值；推荐页卡片没有 ID 时留空或写 `boss:recommend:<hash>`。
+   - **姓名列只写平台显示的姓名**（含掩码，如 `李**`）；公司、学校、年龄等区分信息写进 `--bg` / `--note`，**不要拼进姓名**（否则和 seen/查重对不上，平台也无法反查）。
 
 2. **登记 seen**：把有终态结论的卡片（`card_skip`、`card_qualified`、`detail_done`）记录去重，防止下轮重看：
 

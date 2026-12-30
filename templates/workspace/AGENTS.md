@@ -23,6 +23,7 @@
 | 处理今天的未读/收件 | `skills/recruit-inbox/SKILL.md` |
 | 按岗位寻源（先确认岗位、关键词、城市/活跃度、本轮平台，再分批，最多 5 个岗位） | `skills/recruit-sourcing/SKILL.md` |
 | 按目标公司定向挖人 / 市场盘点 | `skills/market-talent-mapping/SKILL.md` |
+| 看招聘数据看板（日/周、岗位、平台：收件/寻源/关键词） | `skills/recruit-board/SKILL.md` |
 
 ## 常用脚本（在招聘工作区内执行）
 
@@ -36,6 +37,7 @@ node tools/role-context.mjs --workspace . --role ROLE-01
 node tools/sourcing-plan.mjs draft --workspace .
 # 用户确认后，将 { platforms: ["boss", "zhaopin"], roles: [{ roleId, keywords }] } 通过 stdin 传给：
 # node tools/sourcing-plan.mjs confirm --workspace .
+node tools/metrics.mjs --workspace .
 ```
 
 - 寻源开始前必须先运行 `sourcing-plan.mjs draft` 出草案并等待用户确认；未经确认不得搜索。计划顶层 `platforms` 选择本轮平台（默认全选），未选平台不调用；计划只放一套 `filters`，统一应用到所有选中平台。
@@ -54,5 +56,6 @@ node tools/sourcing-plan.mjs draft --workspace .
 - `data/ledger.csv`：候选人台账（唯一候选人事实源）
 - `data/seen.csv`：已看过且已有终态结论的候选人去重表（脚本读写；每行带 verdict=card_skip/card_qualified/detail_done 和原因码 reason，只有 card_skip 需要 reason，没有终态结论的卡不得写入）
 - `runtime/reports/`：每轮摘要、mapping 报告、backups
+- `runtime/board/`：只读数据看板（`node tools/metrics.mjs --workspace .` 生成 `board.html`）
 - `runtime/plans/`：确认后的寻源计划 JSON（只存本轮实际岗位/关键词/筛选）
 - `docs/CHANGELOG.md`：规则和岗位状态变更的冷日志

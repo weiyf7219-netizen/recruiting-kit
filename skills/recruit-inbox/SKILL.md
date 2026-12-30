@@ -48,7 +48,8 @@ node tools/ledger.mjs upsert-batch --workspace "<workspace>" --dry-run < batch.j
 ```
 
 - 多条记录必须用 `ledger.mjs upsert-batch`：先 `--dry-run` 核对再正式写入；直接生成 `batch.json` 通过 stdin 传入，不写生成脚本。
-- `platform_candidate_id` 用 `boss:` / `liepin:` / `zhaopin:` / `51job:` 前缀；智联优先用稳定 `candidateId`，若 `idQuality=weak` 则写 `zhaopin:name:<姓名>` 并在备注注明弱标识，不能当稳定主键；前程用 `inbox list` 返回的 `cid`，写 `51job:<cid>`。
+- `platform_candidate_id` 用 `boss:` / `liepin:` / `zhaopin:` / `51job:` 前缀（脚本会拒绝无前缀的值）；智联优先用稳定 `candidateId`，若 `idQuality=weak` 则写 `zhaopin:name:<姓名>` 并在备注注明弱标识，不能当稳定主键；前程用 `inbox list` 返回的 `cid`，写 `51job:<cid>`。
+- 姓名列只写平台显示的姓名（含掩码）；公司、学校、年龄等区分信息写进 `--bg` / `--note`，不要拼进姓名。
 - 新增必须提供 `--bg`；没有就写「平台卡片信息」之类的可见信息，不编造。
 - 不确定日期可不传 `--qualified-at`。
 

@@ -201,6 +201,12 @@ export async function upsertCandidate({
   const nextResume = optionalString(resume);
   const nextNote = optionalString(note);
   const nextPlatformCandidateId = optionalString(platformCandidateId);
+  if (nextPlatformCandidateId && !/^(boss|liepin|zhaopin|51job):\S+$/i.test(nextPlatformCandidateId)) {
+    throw appError(
+      'LEDGER_PLATFORM_ID_INVALID',
+      `platform_candidate_id 必须带平台前缀（boss:/liepin:/zhaopin:/51job:）：收到「${nextPlatformCandidateId}」；推荐页无 ID 时留空或写 <平台>:recommend:<hash>`
+    );
+  }
   const nextSourceDetail = optionalString(sourceDetail);
   const nextQualifiedAt = optionalString(qualifiedAt);
   const nextBeisenSyncId = optionalString(beisenSyncId);
