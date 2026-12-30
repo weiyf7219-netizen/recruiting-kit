@@ -31,8 +31,8 @@ function parseCardsPayload(text, label = '输入') {
   } catch {
     throw appError('INPUT_INVALID', `${label}必须是合法 JSON`);
   }
-  const cards = Array.isArray(value) ? value : (value?.cards ?? value?.hits);
-  if (!Array.isArray(cards)) throw appError('INPUT_INVALID', `${label}必须是卡片数组，或包含 cards/hits 数组的对象`);
+  const cards = Array.isArray(value) ? value : (value?.cards ?? value?.candidates ?? value?.items ?? value?.hits);
+  if (!Array.isArray(cards)) throw appError('INPUT_INVALID', `${label}必须是卡片数组，或包含 cards/candidates/items/hits 数组的对象`);
   return cards;
 }
 

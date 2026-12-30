@@ -121,6 +121,22 @@ test('screen: 兼容 BOSS/51job 卡字段格式，且已 seen 的卡被过滤', 
   assert.equal(stdin.json.cards[0].platform, 'liepin');
 });
 
+test('screen: 接受 BOSS recommend --json 的 candidates 包装', async t => {
+  const ws = await makeRoleWorkspace(t);
+  const payload = {
+    kind: 'recommend-list',
+    count: 1,
+    candidates: [{
+      platform: 'boss', geekId: 'rec-1', index: 1, name: '推荐卡', baseInfo: '30岁 / 5年 / 本科',
+      expect: '深圳', experience: '教育: 深圳大学 本科', advantage: '硬件测试'
+    }]
+  };
+  const result = runTool(ws, 'screen.mjs', ['--workspace', ws, '--role', 'ROLE-01'], JSON.stringify(payload));
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.json.input_count, 1);
+  assert.equal(result.json.cards[0].name, '推荐卡');
+});
+
 test('screen: 参数与文件错误直接报错', async t => {
   const ws = await makeRoleWorkspace(t);
   const badTier = runTool(ws, 'screen.mjs', ['--workspace', ws, '--school-tier', 'x'], '[]');
