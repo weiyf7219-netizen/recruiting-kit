@@ -22,7 +22,7 @@
 | 新岗位梳理要求、目标公司、搜索词卡 | `skills/recruit-grill/SKILL.md` |
 | 处理今天的未读/收件 | `skills/recruit-inbox/SKILL.md` |
 | 按岗位寻源（先确认岗位、关键词、城市/活跃度、本轮平台，再分批，最多 5 个岗位） | `skills/recruit-sourcing/SKILL.md` |
-| 按目标公司定向挖人 / 市场盘点 | `skills/market-talent-mapping/SKILL.md` |
+| 按目标公司定向挖人 / 市场盘点 / 公司发现 | `skills/market-talent-mapping/SKILL.md` |
 | 看招聘数据看板（日/周、岗位、平台：收件/寻源/关键词） | `skills/recruit-board/SKILL.md` |
 
 ## 常用脚本（在招聘工作区内执行）
@@ -51,6 +51,7 @@ node tools/metrics.mjs --workspace .
 
 - `CONTEXT.md`：当前规则、岗位表、写操作授权（热数据，先读）
 - `roles/<slug>.md`：岗位对内档案（硬约束、命脉、目标公司、搜索词卡）
+- `company-anchors/<slug>-companies.csv`：公司锚点表（只由 `market-talent-mapping` 产生、读取、更新；岗位档案的「目标公司」一行不改）
 - `roles/<slug>-sourcing-log.md`：逐轮寻源冷日志
 - `roles/boss-invite-policy.yaml`：BOSS 蓝领自动约面策略（默认关闭；仅白名单岗位）
 - `data/ledger.csv`：候选人台账（唯一候选人事实源）
