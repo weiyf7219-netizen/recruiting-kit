@@ -216,7 +216,8 @@ export function parseTargetCompanies(markdown) {
 }
 
 export function parseWorkCity(markdown) {
-  const section = extractSection(markdown, '硬约束');
+  // 工作城市属于岗位坐班地/寻源筛选值，单独放在「## 岗位地点」小节，不放在「硬约束」里
+  const section = extractSection(markdown, '岗位地点');
   if (!section) return null;
   const labels = new Set(['工作城市', '坐班城市', '工作地点', '坐班地点', '必须坐班', '坐班要求', '坐班']);
   for (const line of section.split(/\r?\n/)) {

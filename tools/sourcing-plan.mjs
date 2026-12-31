@@ -233,7 +233,7 @@ export async function confirmPlan(workspace, { date, roles, platforms } = {}) {
     const profile = parseRoleProfile(internal.text);
     if (!profile.hotCard.keywords.length) throw appError('PLAN_INVALID', `岗位「${role.roleId}」没有有效搜索词，不能加入寻源计划`);
     if (!profile.workCity) {
-      throw appError('PLAN_INVALID', `岗位「${role.roleId}」缺少工作城市：请在 ${internal.path} 的「硬约束」中补一行「- 工作城市：深圳」（明确全国不限才写「不限」）`);
+      throw appError('PLAN_INVALID', `岗位「${role.roleId}」缺少工作城市：请在 ${internal.path} 的「岗位地点」小节中补一行「- 工作城市：深圳」（明确全国不限才写「不限」）`);
     }
 
     const logPath = logPathForInternal(internal.path);

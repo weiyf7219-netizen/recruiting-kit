@@ -158,7 +158,7 @@ node recruiting-kit/tools/init-workspace.mjs --workspace "C:/Users/Administrator
 - 「寻源下一批」
 - 「按目标公司盘点 XX 岗」
 
-第一次使用前建议按 `skills/recruit-init/SKILL.md` 检查 CLI、登记岗位、填写岗位档案（必须有 `- 工作城市：...` 和「当前搜索词卡片」），然后运行：
+第一次使用前建议按 `skills/recruit-init/SKILL.md` 检查 CLI、登记岗位、填写岗位档案（在「岗位地点」小节写 `- 工作城市：...`，并填好「当前搜索词卡片」），然后运行：
 
 ```bash
 node tools/roles.mjs validate --workspace .

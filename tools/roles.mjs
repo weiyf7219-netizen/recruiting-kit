@@ -195,6 +195,7 @@ async function validateWorkspace(workspace) {
     if (!profile.hotCard.found) errors.push(`${role.roleId} 对内档案缺少「## 当前搜索词卡片」`);
     if (role.status === '在招') {
       if (!profile.hotCard.keywords.length) errors.push(`${role.roleId} 在招但没有有效搜索词`);
+      if (!profile.workCity) errors.push(`${role.roleId} 在招但缺少工作城市（应在「## 岗位地点」小节写一行「- 工作城市：…」）`);
       if (!profile.targetCompanies.length) warnings.push(`${role.roleId} 未填写目标公司（mapping 会受影响）`);
       const logPath = logPathForInternal(internalPath);
       const logText = await readTextIfExists(root, logPath);
