@@ -39,6 +39,7 @@ export const DEFINITIONS = {
   qualified: '合格 = 台账状态处于「初筛通过 / 已收藏 / 已打招呼 / 已回复 / 已约谈 / 面试中 / offer / 入职」；待初筛、初筛不合适、已排除不算；待确认单列不计入合格',
   received: '收件总数 = 渠道为收件的台账行数；收件合格数 = 其中状态合格的行数',
   sourcing: '寻源合格数 = 渠道为寻源且状态合格的行数',
+  beisen: '推北森数 = 台账 beisen_sync_id 或 beisen_pushed_at 有值的行数（推送北森成功后写入）；日期取「来源轮次」日期，随日期/岗位/平台/渠道筛选联动',
   keywords: '寻源关键词：关键词取自 source_detail 的 keyword=；keyword=search 是未标注占位符，不计入关键词表和零合格榜，只在健康检查里单列；扫卡数取自 seen.csv 对应日期×岗位×平台×关键词的去重卡片数；入账数/合格数取自台账'
 };
 
@@ -111,7 +112,8 @@ function parseLedger(root, text) {
   const at = name => columns.indexOf(name);
   const i = {
     name: at('姓名'), role: at('应聘岗位'), status: at('状态'), round: at('来源轮次'),
-    note: at('备注'), pid: at('platform_candidate_id'), source: at('source_detail'), qualifiedAt: at('qualified_at')
+    note: at('备注'), pid: at('platform_candidate_id'), source: at('source_detail'), qualifiedAt: at('qualified_at'),
+    beisenSync: at('beisen_sync_id'), beisenPushed: at('beisen_pushed_at')
   };
   const rows = [];
   parsed.slice(1).forEach((cells, index) => {
@@ -129,7 +131,8 @@ function parseLedger(root, text) {
       note: (i.note >= 0 ? cells[i.note] : '').trim(),
       pid: (i.pid >= 0 ? cells[i.pid] : '').trim(),
       sourceDetail: (i.source >= 0 ? cells[i.source] : '').trim(),
-      qualifiedAt: (i.qualifiedAt >= 0 ? cells[i.qualifiedAt] : '').trim()
+      qualifiedAt: (i.qualifiedAt >= 0 ? cells[i.qualifiedAt] : '').trim(),
+      beisenPushed: Boolean((i.beisenSync >= 0 ? cells[i.beisenSync] : '').trim() || (i.beisenPushed >= 0 ? cells[i.beisenPushed] : '').trim())
     });
   });
   return rows;
@@ -318,10 +321,11 @@ export async function buildMetrics({ workspace } = {}) {
       const key = `${date}|${roleKey}|${platform}|${channel}`;
       bump(dayMap, key, () => ({
         date, roleId, roleName, platform, channel,
-        total: 0, qualified: 0, pending: 0, decision: 0, rejected: 0, unclassified: 0
+        total: 0, qualified: 0, beisenPushed: 0, pending: 0, decision: 0, rejected: 0, unclassified: 0
       }), item => {
         item.total++;
         if (qualified) item.qualified++;
+        if (row.beisenPushed) item.beisenPushed++;
         if (stage === 'screen') item.pending++;
         else if (stage === 'decision') item.decision++;
         else if (stage === 'ended') item.rejected++;
@@ -639,6 +643,9 @@ details.def div{margin:2px 0}
     const recvQual = recv.reduce((s, r) => s + r.qualified, 0);
     const srcTotal = src.reduce((s, r) => s + r.total, 0);
     const srcQual = src.reduce((s, r) => s + r.qualified, 0);
+    const pushed = rows.reduce((s, r) => s + (r.beisenPushed || 0), 0);
+    const pushedRecv = recv.reduce((s, r) => s + (r.beisenPushed || 0), 0);
+    const pushedSrc = src.reduce((s, r) => s + (r.beisenPushed || 0), 0);
     const kwCount = new Set(kwRows.filter(r => r.kind === 'keyword').map(r => r.keyword)).size;
     const pct = (a, b) => b > 0 ? (a / b * 100).toFixed(1) + '%' : '—';
     const allTotal = rows.reduce((s, r) => s + r.total, 0);
@@ -646,6 +653,7 @@ details.def div{margin:2px 0}
       { label: '收件总数', value: recvTotal, sub: '台账共 ' + allTotal + ' 行 · 占 ' + pct(recvTotal, allTotal) },
       { label: '收件合格数', value: recvQual, sub: '收件合格率 ' + pct(recvQual, recvTotal) },
       { label: '寻源合格数', value: srcQual, sub: '寻源总数 ' + srcTotal + ' · 合格率 ' + pct(srcQual, srcTotal) },
+      { label: '推北森数', value: pushed, sub: '收件 ' + pushedRecv + ' · 寻源 ' + pushedSrc },
       { label: '寻源搜索关键词', value: kwCount, sub: '本期去重关键词数' }
     ];
     $('kpis').innerHTML = cards.map(c =>
