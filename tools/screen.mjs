@@ -253,7 +253,8 @@ function tierFromHardConstraints(text) {
   if (/双一流/.test(text)) return 'doublefirst';
   if (/985/.test(text)) return '985';
   if (/211/.test(text)) return '211';
-  if (/一本/.test(text)) return '211';
+  // 一本无法从平台标签自动判定（如 51job 只标 211/985/双一流），不自动套 211 过滤，交详情人工核验
+  if (/一本/.test(text)) return null;
   return null;
 }
 function screenCard(card, opts) {
